@@ -19,7 +19,8 @@
     curso: { id: 'cirugia-1', nombre: 'Cirugía I', subtitulo: 'miru' },
     bloques: [],
     modulos: [],
-    clases: []
+    clases: [],
+    ecoe: []          // estaciones del modo ECOE (id, nombre, grupo, tipo, casos)
   };
 
   /** Índices rápidos que se rehacen cuando cambia el registro. */
@@ -28,6 +29,16 @@
   function reindexar() { indTemas = null; MIRU._idxPreg = null; }
 
   MIRU.definirCurso = function (c) { Object.assign(datos.curso, c); };
+
+  /** Registra una estación del modo ECOE. Si el id ya existe, la reemplaza. */
+  MIRU.registrarEcoe = function (e) {
+    const i = datos.ecoe.findIndex(x => x.id === e.id);
+    const est = Object.assign({ orden: 99, grupo: 'Otras', tipo: 'pasos', casos: [] }, e);
+    if (i > -1) datos.ecoe[i] = est; else datos.ecoe.push(est);
+    datos.ecoe.sort((a, z) => a.orden - z.orden);
+  };
+  MIRU.estacionesEcoe = () => datos.ecoe.slice();
+  MIRU.estacionEcoe = id => datos.ecoe.find(x => x.id === id) || null;
 
   MIRU.registrarBloque = function (b) {
     if (datos.bloques.some(x => x.id === b.id)) return;
@@ -225,7 +236,8 @@
       clases: datos.clases,
       fuentes: MIRU.fuentes ? MIRU.fuentes.todas() : [],
       banco: Object.values(banco),
-      casosIndice: MIRU.casosIndice || {}
+      casosIndice: MIRU.casosIndice || {},
+      ecoe: datos.ecoe
     };
   };
 
@@ -239,6 +251,7 @@
     }
     (d.banco || []).forEach(MIRU.agregarPregunta);
     if (d.casosIndice) MIRU.casosIndice = d.casosIndice;
+    (d.ecoe || []).forEach(MIRU.registrarEcoe);
     reindexar();
   };
 

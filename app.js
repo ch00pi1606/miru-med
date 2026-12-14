@@ -45,6 +45,7 @@
     const nFall = P().falladas().length;
     h += '<div class="navgrupo"><div class="navgrupo__t">Evaluación y repaso</div>' +
       item('#/simulacros', 'reloj', 'Simulacros', P().sesion() ? '●' : null, ruta.indexOf('#/simulacro') === 0 || ruta.indexOf('#/resultado') === 0) +
+      item('#/ecoe', 'estetoscopio', 'Modo ECOE', null, ruta.indexOf('#/ecoe') === 0) +
       item('#/repaso', 'repetir', 'Necesitas repasar', nFall || null, ruta.indexOf('#/repaso') === 0) +
       item('#/flashcards/dificiles/todas', 'tarjetas', 'Flashcards difíciles', null, ruta.indexOf('#/flashcards/dificiles') === 0) +
       '</div><div class="navgrupo"><div class="navgrupo__t">Tú</div>' +
@@ -68,7 +69,7 @@
   function tabDe(ruta) {
     const v = (ruta || '').replace(/^#\/?/, '').split('/')[0];
     if (!v) return 'semestre';
-    if (['simulacros', 'simulacro', 'simulacro-en-curso', 'resultado', 'repaso', 'reintentar'].indexOf(v) > -1) return 'evaluar';
+    if (['simulacros', 'simulacro', 'simulacro-en-curso', 'resultado', 'repaso', 'reintentar', 'ecoe'].indexOf(v) > -1) return 'evaluar';
     if (['perfil', 'sugerir', 'admin', 'estadisticas'].indexOf(v) > -1) return 'perfil';
     return 'cursos';
   }
@@ -123,6 +124,7 @@
   function enrutar() {
     if ($lienzo._limpiar) { try { $lienzo._limpiar(); } catch (e) {} $lienzo._limpiar = null; }
     MIRU.evaluacion.detener();
+    if (MIRU.ecoe) MIRU.ecoe.detener();
     const ruta = location.hash || '#/';
     const p = ruta.replace(/^#\//, '').split('/').filter(Boolean);
     const migas = [{ t: 'Mi semestre', h: '#/' }];
@@ -169,6 +171,13 @@
         migas.push({ t: 'Simulacros', h: '#/simulacros' }, { t: 'Resultado' });
         pintar('<div id="zonaSim"></div>', migas, ruta);
         return MIRU.evaluacion.resultado(document.getElementById('zonaSim'), p[1], p[2] === 'nuevo');
+      }
+      case 'ecoe': {
+        if (!p[1]) { migas.push({ t: 'Modo ECOE' }); return pintar(MIRU.ecoe.portada(), migas, ruta); }
+        const est = MIRU.estacionEcoe(p[1]);
+        migas.push({ t: 'Modo ECOE', h: '#/ecoe' }, { t: est ? est.nombre : 'Estación' });
+        pintar('<div id="zonaEcoe"></div>', migas, ruta);
+        return MIRU.ecoe.iniciar(document.getElementById('zonaEcoe'), p[1], p[2], p[3]);
       }
       case 'repaso': migas.push({ t: 'Necesitas repasar' }); return pintar(V.repaso(p[1]), migas, ruta);
       case 'oral': return vistaOral(p[1], migas);

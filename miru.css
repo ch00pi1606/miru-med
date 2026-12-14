@@ -1205,3 +1205,87 @@ mark.sub--foco { background: color-mix(in srgb, var(--amarillo-fuerte) 60%, tran
   body.protegido > * { display: none !important; }
   body.protegido::before { content: "El contenido de miru es de uso personal y no se puede imprimir ni guardar."; display: block; padding: 40mm 10mm; text-align: center; font-size: 14pt; color: #444; }
 }
+
+/* ===================================================== modo ECOE */
+.ecoe-reloj {
+  position: sticky; top: 8px; z-index: 30; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: var(--hoja); border-radius: 999px; padding: 8px 16px; margin: 0 0 14px; box-shadow: var(--sombra-l);
+}
+.ecoe-reloj b { font-size: 1.35rem; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.ecoe-reloj__f { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-suave); }
+.ecoe-reloj__b { flex: 1 1 120px; height: 6px; border-radius: 999px; background: var(--relleno); overflow: hidden; }
+.ecoe-reloj__b i { display: block; height: 100%; width: 100%; background: var(--acento); border-radius: inherit; transition: width .25s linear; }
+.ecoe-reloj.poco b { color: var(--mal); }
+.ecoe-reloj.poco .ecoe-reloj__b i { background: var(--mal); }
+.ecoe-tiempo { background: var(--aviso-fondo); border-radius: 12px; padding: 10px 14px; font-weight: 600; margin: 0 0 12px; }
+.ecoe-it__n { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-suave); margin: 0 0 8px; display: flex; gap: 8px; align-items: center; }
+.ecoe-it__v { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 600; background: var(--acento-suave); color: var(--acento); border-radius: 999px; padding: 1px 9px; }
+.ecoe-consigna { border-left: 4px solid var(--acento); }
+.ecoe-aviso { font-weight: 600; }
+.ecoe-hallazgo { background: var(--hundido); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; }
+.ecoe-falta { background: var(--aviso-fondo); border-radius: 12px; padding: 10px 14px; }
+.op.ecoe-sel { border-color: var(--acento); background: var(--acento-suave); }
+.op.ecoe-sel .op__l { background: var(--acento); color: var(--sobre-acento); }
+.ecoe-figura { margin: 4px 0 14px; display: flex; justify-content: center; }
+.ecoe-fig { width: 100%; max-width: 420px; height: auto; border-radius: 10px; }
+.ecoe-figura .ecoe-fig[viewBox="0 0 160 250"] { max-width: 180px; }
+.ecoe-orden { margin: 0 0 12px; padding-left: 26px; display: flex; flex-direction: column; gap: 6px; }
+.ecoe-orden li { background: var(--hundido); border-radius: 10px; padding: 6px 6px 6px 10px; }
+.ecoe-orden li > span { display: inline-block; vertical-align: middle; width: calc(100% - 44px); }
+.ecoe-orden .ecoe-vacio { list-style: none; margin-left: -26px; color: var(--tinta-suave); background: none; border: 1.5px dashed var(--linea); }
+.ecoe-quitar { float: right; width: 32px; height: 32px; font-size: 1.2rem; }
+.ecoe-banco { display: flex; flex-wrap: wrap; gap: 8px; }
+.ecoe-paso { text-align: left; border: 1.5px solid var(--linea); background: var(--hoja); color: var(--tinta); border-radius: 12px; padding: 8px 12px; font-size: .94rem; cursor: pointer; line-height: 1.35; }
+.ecoe-paso:hover { background: var(--hundido); }
+.ecoe-pares { display: flex; flex-direction: column; gap: 10px; }
+.ecoe-par { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr; gap: 10px; align-items: center; }
+.ecoe-par__a { font-weight: 600; }
+.ecoe-par select { width: 100%; min-height: 40px; border-radius: 10px; border: 1.5px solid var(--linea); background: var(--hoja); color: var(--tinta); padding: 6px 8px; font: inherit; font-size: .92rem; }
+@media (max-width: 560px) { .ecoe-par { grid-template-columns: 1fr; gap: 4px; } }
+.ecoe-abd { width: 100%; max-width: 360px; display: block; margin: 0 auto; }
+.ecoe-abd__piel { fill: var(--hundido); stroke: var(--linea-fuerte); stroke-width: 2; }
+.ecoe-abd__linea { fill: none; stroke: var(--linea); stroke-width: 1.5; stroke-dasharray: 4 5; }
+.ecoe-abd__ombligo { fill: var(--linea-fuerte); }
+.ecoe-abd__t { font-size: 12px; fill: var(--tinta-suave); }
+.ecoe-pto { cursor: pointer; }
+.ecoe-pto circle:first-child { fill: transparent; stroke: var(--linea-fuerte); stroke-width: 2; stroke-dasharray: 3 3; }
+.ecoe-pto .ecoe-pto__c { fill: var(--linea-fuerte); }
+.ecoe-pto.sel circle:first-child { fill: var(--acento-suave); stroke: var(--acento); stroke-dasharray: none; stroke-width: 3; }
+.ecoe-pto.sel .ecoe-pto__c { fill: var(--acento); }
+.ecoe-pto.ok circle:first-child { fill: var(--ok-fondo); stroke: var(--ok); stroke-dasharray: none; }
+.ecoe-pto.ok .ecoe-pto__c { fill: var(--ok); }
+.ecoe-pto.mal circle:first-child { fill: var(--mal-fondo); stroke: var(--mal); }
+.ecoe-pto.mal .ecoe-pto__c { fill: var(--mal); }
+.ecoe-pto:focus-visible circle:first-child { stroke: var(--acento); stroke-width: 4; }
+.ecoe-cat { font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-suave); margin: 14px 0 6px; }
+.ecoe-inv { display: flex; flex-direction: column; gap: 6px; }
+.ecoe-inv__b { width: 100%; justify-content: space-between; text-align: left; }
+.ecoe-seg { font-size: .78rem; font-weight: 700; color: var(--mal); white-space: nowrap; }
+.ecoe-inv__f.hecho { background: var(--hundido); border-radius: 12px; padding: 8px 12px; }
+.ecoe-inv__q { margin: 0 0 4px; font-size: .84rem; font-weight: 600; color: var(--tinta-suave); }
+.ecoe-inv__r p:last-child { margin-bottom: 0; }
+.ecoe-lab { border-collapse: separate; border-spacing: 0 4px; width: 100%; max-width: 520px; }
+.ecoe-lab th { text-align: left; font-weight: 500; padding: 4px 10px 4px 0; white-space: nowrap; }
+.ecoe-lab td { padding: 2px 0; }
+.ecoe-lab__v { min-width: 120px; text-align: left; font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--hundido); color: var(--tinta); border: 1.5px solid transparent; border-radius: 10px; padding: 6px 12px; cursor: pointer; }
+.ecoe-lab tr.sel .ecoe-lab__v { border-color: var(--acento); background: var(--acento-suave); }
+.ecoe-lab tr.ok .ecoe-lab__v { border-color: var(--ok); background: var(--ok-fondo); }
+.ecoe-lab tr.mal .ecoe-lab__v { border-color: var(--mal); background: var(--mal-fondo); }
+.ecoe-lab tr.falto .ecoe-lab__v { border-color: var(--mal); border-style: dashed; }
+.ecoe-lab__n { font-size: .86rem; color: var(--tinta-suave); padding-left: 10px !important; }
+.ecoe-lab--s td { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ecoe-nota { text-align: center; }
+.ecoe-nota__n { font-size: 3.2rem; font-weight: 800; line-height: 1; margin: 6px 0 8px; font-variant-numeric: tabular-nums; }
+.ecoe-nota__n small { font-size: 1.1rem; font-weight: 600; color: var(--tinta-suave); }
+.ecoe-nota__n.ok { color: var(--ok); } .ecoe-nota__n.med { color: var(--aviso); } .ecoe-nota__n.mal { color: var(--mal); }
+.ecoe-fila { border-left: 4px solid var(--linea); }
+.ecoe-fila--ok { border-left-color: var(--ok); }
+.ecoe-fila--med { border-left-color: var(--aviso); }
+.ecoe-fila--mal { border-left-color: var(--mal); }
+.ecoe-bien { color: var(--ok); font-weight: 600; margin: 0; }
+.ecoe-malo { color: var(--mal); text-decoration: line-through; }
+.ecoe-por { margin-top: 10px; }
+.ecoe-por summary { cursor: pointer; font-weight: 600; }
+.ecoe-grupo { margin: 22px 0 10px; }
+.ecoe-est h3 { margin: 0 0 4px; }
+.ecoe-est__m { font-size: .88rem; color: var(--tinta-suave); margin: 6px 0 0; }

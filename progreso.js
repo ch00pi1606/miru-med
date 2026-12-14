@@ -14,7 +14,7 @@
   const PRE = 'miru.v1.';
   const CLAVE_PERFILES = PRE + 'perfiles';
   const ESQUEMA = 1;              // versión del formato del progreso
-  const MAX_SIMULACROS = 120, MAX_PASITOS = 400, MAX_EXAMENES = 100, MAX_ORAL = 200;
+  const MAX_SIMULACROS = 120, MAX_PASITOS = 400, MAX_EXAMENES = 100, MAX_ORAL = 200, MAX_ECOE = 200;
 
   /* --------------------------------------------------------------- base */
   let disponible = true;
@@ -44,6 +44,7 @@
     sesion: null,     // simulacro en curso
     examenes: [],
     oral: [],
+    ecoe: [],         // { id, estacion, caso, modo, fecha, nota, segundos }
     ultimaVisita: null
   });
 
@@ -235,8 +236,9 @@
       });
     });
 
-    ['pasitos', 'simulacros', 'examenes', 'oral'].forEach(k => {
+    ['pasitos', 'simulacros', 'examenes', 'oral', 'ecoe'].forEach(k => {
       const clave = x => x.id || (x.temaId + '|' + x.fecha);
+      if (!Array.isArray(r[k])) r[k] = [];
       const vistos = new Set((r[k] || []).map(clave));
       (l[k] || []).forEach(x => { if (!vistos.has(clave(x))) { r[k].push(x); vistos.add(clave(x)); } });
       r[k].sort((a, b) => (a.fecha || 0) - (b.fecha || 0));
@@ -447,7 +449,14 @@
     guardarExamen(x) { estado.examenes.push(x); while (estado.examenes.length > MAX_EXAMENES) estado.examenes.shift(); guardar(); },
     examenes: () => estado.examenes.slice().reverse(),
     guardarOral(x) { estado.oral.push(x); while (estado.oral.length > MAX_ORAL) estado.oral.shift(); guardar(); },
-    orales: () => estado.oral.slice().reverse()
+    orales: () => estado.oral.slice().reverse(),
+
+    /* --- modo ECOE --- */
+    guardarEcoe(x) {
+      if (!Array.isArray(estado.ecoe)) estado.ecoe = [];
+      estado.ecoe.push(x); while (estado.ecoe.length > MAX_ECOE) estado.ecoe.shift(); guardar();
+    },
+    ecoe: estacion => (estado.ecoe || []).filter(x => !estacion || x.estacion === estacion)
   };
 
   /* -----------------------------------------------------------------------

@@ -39,9 +39,10 @@
       if (p[0] === 'flashcards') return 'Flashcards';
       if (p[0] === 'repaso') return 'Necesitas repasar';
       if (/^simulacro/.test(p[0])) return 'Simulacro';
+      if (p[0] === 'ecoe' && p[1]) { const e = MIRU.estacionEcoe(p[1]); if (e) return 'ECOE · ' + e.nombre; }
     } catch (e) { /* contenido aún no cargado */ }
     const fijas = { '': 'Mi semestre', cursos: 'Cursos', simulacros: 'Simulacros', repaso: 'Necesitas repasar', flashcards: 'Flashcards',
-      estadisticas: 'Estadísticas', perfil: 'Mi perfil', admin: 'Administración', sugerir: 'Sugerir una mejora', reintentar: 'Reintento' };
+      estadisticas: 'Estadísticas', perfil: 'Mi perfil', admin: 'Administración', sugerir: 'Sugerir una mejora', reintentar: 'Reintento', ecoe: 'Modo ECOE' };
     return fijas[p[0] || ''] || '';
   }
 
