@@ -31,15 +31,18 @@
       if (p[0] === 'clase' && p[2]) { const c = MIRU.clase(p[2]); if (c) return 'Clase ' + (c.numero || ''); }
       if (p[0] === 'modulo' && p[1]) { const m = MIRU.modulo(p[1]); if (m) return m.nombre; }
       if (p[0] === 'bloque' && p[1]) { const b = MIRU.bloque(p[1]); if (b) return b.nombre; }
+      if ((p[0] === 'casos' || p[0] === 'caso' || p[0] === 'lectura') && p[1]) { const r = MIRU.temaPorId(p[1]); if (r) return r.tema.nombre; }
       if (p[0] === 'pasito' && p[1]) { const r = MIRU.temaPorId(p[1]); if (r) return 'Pasito · ' + r.tema.nombre; }
       if ((p[0] === 'practica-tema' || p[0] === 'practica') && p[1]) { const r = MIRU.temaPorId(p[1]); const c = MIRU.clase(p[1]); return 'Práctica · ' + (r ? r.tema.nombre : c ? c.nombre : ''); }
       if (p[0] === 'oral' && p[1]) { const m = MIRU.modulo(p[1]); if (m) return 'Oral · ' + m.nombre; }
       if (p[0] === 'resultado') return 'Resultado';
+      if (p[0] === 'flashcards') return 'Flashcards';
+      if (p[0] === 'repaso') return 'Necesitas repasar';
       if (/^simulacro/.test(p[0])) return 'Simulacro';
     } catch (e) { /* contenido aún no cargado */ }
     const fijas = { '': 'Mi semestre', cursos: 'Cursos', simulacros: 'Simulacros', repaso: 'Necesitas repasar', flashcards: 'Flashcards',
       estadisticas: 'Estadísticas', perfil: 'Mi perfil', admin: 'Administración', sugerir: 'Sugerir una mejora', reintentar: 'Reintento' };
-    return fijas[p[0] || ''] || ruta;
+    return fijas[p[0] || ''] || '';
   }
 
   const S = MIRU.sugerencias = { rutaAnterior: '', nombrePantalla, nuevas: 0 };
@@ -68,10 +71,10 @@
       CATEGORIAS.map(([v, t]) => '<button type="button" class="chip" role="radio" data-cat="' + v + '" aria-checked="' + (borrador.categoria === v) + '">' + t + '</button>').join('') +
       '</div></div>' +
       '<label class="campo"><span class="campo__l">Tu sugerencia</span>' +
-      '<textarea name="texto" maxlength="' + MAX + '" required placeholder="Por ejemplo: me gustaría poder marcar láminas como favoritas…">' + U.esc(borrador.texto || '') + '</textarea>' +
+      '<textarea name="texto" maxlength="' + MAX + '" required placeholder="Por ejemplo: poder marcar una sección como favorita">' + U.esc(borrador.texto || '') + '</textarea>' +
       '<span class="campo__pie"><span>' + (cuenta ? 'Se envía con tu número miru (' + U.esc(cuenta.codigo) + ') y tu nombre.' : sb ? '' : 'En esta versión de prueba se guarda en este dispositivo.') + '</span>' +
       '<span data-cuenta>' + (borrador.texto || '').length + ' / ' + MAX + '</span></span></label>' +
-      (desde ? '<label class="interruptor"><span class="interruptor__tx">Incluir la pantalla donde estaba<span>' + U.esc(nombrePantalla(desde)) + '</span></span>' +
+      (desde ? '<label class="interruptor"><span class="interruptor__tx">Incluir la pantalla donde estaba<span>' + U.esc(nombrePantalla(desde) || desde) + '</span></span>' +
         '<input type="checkbox" name="conPantalla" checked data-ruta="' + U.esc(desde) + '"></label>' : '') +
       '<div class="tira"><button class="boton" type="submit">' + MIRU.icono('enviar') + ' Enviar</button></div>' +
       '</form>' +
@@ -121,7 +124,7 @@
         });
         try { global.localStorage.removeItem(BORRADOR); } catch (err) {}
         ta.value = ''; cuenta.textContent = '0 / ' + MAX;
-        MIRU.ui.aviso('<strong>¡Gracias!</strong> Tu sugerencia llegó a la administradora.');
+        MIRU.ui.aviso('Sugerencia enviada. La administradora la verá en su panel.');
         pintarMias(raiz);
       } catch (err) {
         MIRU.ui.aviso(U.esc(err.message) + (err.codigo === 'sin_red' ? ' Tu texto quedó guardado aquí.' : ''), 'mal');
@@ -145,10 +148,15 @@
 
   function htmlItem(s) {
     const quien = s.alumno ? U.esc(s.alumno.codigo) + (s.alumno.nombre ? ' · ' + U.esc(s.alumno.nombre) : '') : 'Alumno eliminado';
-    const pant = s.pantalla ? '<a href="' + U.esc(s.pantalla) + '">' + U.esc(nombrePantalla(s.pantalla)) + '</a>' : '';
+    // Solo se enlaza una ruta interna de miru (#/…): un alumno no puede colar
+    // un enlace externo ni «javascript:» en el panel de la administradora.
+    const rutaOk = typeof s.pantalla === 'string' && /^#\/[^\s]*$/.test(s.pantalla);
+    const pant = !s.pantalla ? '' : rutaOk
+      ? '<a href="' + U.esc(s.pantalla) + '">' + U.esc(nombrePantalla(s.pantalla) || s.pantalla) + '</a>'
+      : U.esc(String(s.pantalla).slice(0, 200));
     const meta = [pant ? 'Pantalla: ' + pant : '', s.version ? 'Versión ' + U.esc(s.version) : '', s.dispositivo ? U.esc(s.dispositivo) : ''].filter(Boolean).join(' · ');
-    const b = (est, txt, pri) => s.estado === est ? '' : '<button class="btn btn--sm' + (pri ? ' btn--pri' : '') + '" type="button" data-sug-acc="' + est + '" data-id="' + s.id + '">' + txt + '</button>';
-    return '<article class="sug' + (s.estado === 'nueva' ? ' sug--nueva' : '') + '" data-sug-id="' + s.id + '">' +
+    const b = (est, txt, pri) => s.estado === est ? '' : '<button class="btn btn--sm' + (pri ? ' btn--pri' : '') + '" type="button" data-sug-acc="' + est + '" data-id="' + (+s.id) + '">' + txt + '</button>';
+    return '<article class="sug' + (s.estado === 'nueva' ? ' sug--nueva' : '') + '" data-sug-id="' + (+s.id) + '">' +
       '<div class="sug__cab"><span class="sug__quien">' + quien + '</span><span class="eti eti--neu">' + U.esc(nombreCat(s.categoria)) + '</span>' +
       etiEstado(s.estado) + '<time datetime="' + U.esc(s.creado_en) + '">' + U.fechaCorta(s.creado_en) + '</time></div>' +
       '<p class="sug__tx">' + U.esc(s.texto) + '</p>' +
@@ -157,7 +165,7 @@
       '<div class="tira">' +
       (s.estado === 'nueva' ? b('leida', 'Marcar leída', true) : '') +
       b('en_curso', 'En curso') + b('hecha', 'Hecha') +
-      '<button class="btn btn--sm" type="button" data-sug-acc="responder" data-id="' + s.id + '">' + (s.respuesta ? 'Editar respuesta' : 'Responder') + '</button>' +
+      '<button class="btn btn--sm" type="button" data-sug-acc="responder" data-id="' + (+s.id) + '">' + (s.respuesta ? 'Editar respuesta' : 'Responder') + '</button>' +
       (s.estado === 'archivada' ? b('leida', 'Desarchivar') : b('archivada', 'Archivar')) +
       '</div></article>';
   }

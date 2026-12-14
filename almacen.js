@@ -20,10 +20,16 @@
     admin: PRE + 'sesionAdmin',      // sesión de la administradora
     cuenta: PRE + 'cuenta',          // alumno ligado a este dispositivo
     vinculos: PRE + 'vinculos',      // alumnoId → perfil local
-    ultimoNumero: PRE + 'ultimoNumero'
+    ultimoNumero: PRE + 'ultimoNumero',
+    reloj: PRE + 'relojMax'          // la hora más avanzada que vio este dispositivo
   };
   const CURSO = CFG.curso || 'cir1';
-  const DIAS_SIN_RED = 30;
+  // Días que un alumno puede estudiar sin internet antes de que miru pida
+  // conectarse una vez para comprobar su acceso.
+  const DIAS_SIN_RED = 10;
+  // Si el reloj del celular retrocede más que esto, miru pide conexión:
+  // así nadie estira su plan cambiando la fecha.
+  const RELOJ_TOLERANCIA_MS = 60 * 60 * 1000;
   const LATIDO_MS = 5 * 60 * 1000;
   const REVISAR_VENCE_MS = 60 * 1000;   // cada minuto: ¿pasó la medianoche del último día?
   const SIN_RED = 'sin_red', SIN_SESION = 'sin_sesion';
@@ -89,14 +95,15 @@
   }
 
   /** POST a Supabase. La clave pública va en «apikey»; el token del usuario, en Authorization. */
-  async function pedir(ruta, cuerpo, token, ms) {
+  async function pedir(ruta, cuerpo, token, ms, metodo) {
     const ctl = global.AbortController ? new AbortController() : null;
     const reloj = ctl ? setTimeout(() => ctl.abort(), ms || 15000) : null;
     let res;
     try {
       const h = { apikey: clavePublica(), 'Content-Type': 'application/json' };
       if (token) h.Authorization = 'Bearer ' + token;
-      res = await fetch(base() + ruta, { method: 'POST', headers: h, body: JSON.stringify(cuerpo || {}), cache: 'no-store', signal: ctl ? ctl.signal : undefined });
+      const m = metodo || 'POST';
+      res = await fetch(base() + ruta, { method: m, headers: h, body: m === 'GET' || m === 'DELETE' ? undefined : JSON.stringify(cuerpo || {}), cache: 'no-store', signal: ctl ? ctl.signal : undefined });
     } catch (e) {
       throw new ErrorMiru('Sin conexión con el servidor. Revisa tu internet e intenta de nuevo.', SIN_RED);
     } finally { if (reloj) clearTimeout(reloj); }
@@ -265,12 +272,75 @@
   function olvidarCuenta() { escribir(K.cuenta, null); escribir(K.sesion, null); }
 
   /* ------------------------------------------------- administradora */
-  A.entrarAdmin = async function (usuario, clave, idLlave) {
+  /* Verificación en dos pasos (app autenticadora, TOTP de Supabase).
+     1. entrarAdmin: correo y contraseña → sesión «aal1», que el servidor no
+        acepta para nada de administradora. Se guarda solo en memoria.
+     2. Si ya enlazó su app: se pide el código de 6 dígitos.
+        Si no: se enlaza (código QR o clave para escribir a mano) y se pide
+        el primer código.
+     3. verificarAdmin: con el código correcto Supabase da una sesión «aal2»;
+        recién entonces se guarda y se pide la llave del contenido. */
+  let pendienteAdmin = null;   // { sesion, factorId, enlazar }
+
+  async function soltarPendiente() {
+    const p = pendienteAdmin; pendienteAdmin = null;
+    if (p) { try { await pedir('/auth/v1/logout?scope=local', {}, p.sesion.access_token, 5000); } catch (e) {} }
+  }
+
+  /** Supabase da el QR como «data:image/svg+xml;utf-8,<svg…>» sin codificar:
+      un «#» dentro del SVG corta la imagen. Se vuelve a codificar entero. */
+  function qrComoImagen(q) {
+    const m = /^data:image\/svg\+xml(;[^,]*)?,([\s\S]*)$/.exec(String(q || ''));
+    if (!m || /;base64/i.test(m[1] || '')) return String(q || '');
+    let svg = m[2];
+    if (svg.indexOf('<') < 0) { try { svg = decodeURIComponent(svg); } catch (e) {} }
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  A.entrarAdmin = async function (usuario, clave) {
     if (!configurado()) throw new ErrorMiru('Falta configurar Supabase en config.js (url y clave pública).');
     const email = String(usuario || '').trim();
     if (!email || !clave) throw new ErrorMiru('Escribe tu usuario y tu contraseña.');
     if (email.indexOf('@') < 0) throw new ErrorMiru('Tu usuario es el correo con el que creaste tu cuenta en Supabase.');
+    await soltarPendiente();
     const r = await pedir('/auth/v1/token?grant_type=password', { email, password: String(clave) });
+    const tk = r.access_token;
+    const factores = ((r.user && r.user.factors) || []).filter(f => f.factor_type === 'totp');
+    const listo = factores.find(f => f.status === 'verified');
+    if (listo) {
+      pendienteAdmin = { sesion: r, factorId: listo.id, enlazar: false };
+      return { paso: 'codigo' };
+    }
+    try {
+      // Intentos anteriores que no se terminaron de enlazar
+      for (const f of factores) { try { await pedir('/auth/v1/factors/' + encodeURIComponent(f.id), null, tk, 10000, 'DELETE'); } catch (e) {} }
+      const f = await pedir('/auth/v1/factors', { factor_type: 'totp', friendly_name: 'miru ' + new Date().toISOString().slice(0, 10) }, tk);
+      pendienteAdmin = { sesion: r, factorId: f.id, enlazar: true };
+      return { paso: 'enlazar', qr: qrComoImagen((f.totp && f.totp.qr_code) || ''), secreto: (f.totp && f.totp.secret) || '' };
+    } catch (e) {
+      pendienteAdmin = { sesion: r };
+      await soltarPendiente();
+      if (/mfa|factor/i.test(e.message)) throw new ErrorMiru('Supabase no permitió enlazar la app autenticadora. En Supabase → Authentication → Multi-Factor, deja encendido «TOTP (App Authenticator)». (' + e.message + ')');
+      throw e;
+    }
+  };
+
+  A.cancelarAdmin = soltarPendiente;
+
+  A.verificarAdmin = async function (codigo, idLlave) {
+    const p = pendienteAdmin;
+    if (!p || !p.factorId) throw new ErrorMiru('Vuelve a escribir tu usuario y tu contraseña.');
+    const cod = String(codigo || '').replace(/\D/g, '');
+    if (cod.length !== 6) throw new ErrorMiru('El código de tu app tiene 6 dígitos.');
+    const ruta = '/auth/v1/factors/' + encodeURIComponent(p.factorId);
+    const ch = await pedir(ruta + '/challenge', {}, p.sesion.access_token);
+    let r;
+    try { r = await pedir(ruta + '/verify', { challenge_id: ch.id, code: cod }, p.sesion.access_token); }
+    catch (e) {
+      if (e.estado >= 400 && e.estado < 500 && !/rate|too many/i.test(e.message)) throw new ErrorMiru('Código incorrecto o vencido. Escribe el que muestra ahora tu app.');
+      throw e;
+    }
+    pendienteAdmin = null;
     guardarSesion('admin', r);
     let ll;
     try { ll = await rpc('admin', 'admin_llave', { p_curso: CURSO }); }
@@ -347,7 +417,8 @@
       return false;
     }
     const c = leer(K.cuenta) || cuenta;
-    Object.assign(c, { nombre: r.alumno.nombre, ultimoOk: Date.now(), cursos: r.cursos.map(x => ({ curso: x.curso, hasta: x.hasta, plan: x.plan, id_llave: x.id_llave })) });
+    escribir(K.reloj, Date.now());   // el servidor confirmó: el reloj vuelve a contar desde aquí
+    Object.assign(c, { nombre: r.alumno.nombre, ultimoOk: Date.now(), hoyServidor: r.hoy || c.hoyServidor || null, cursos: r.cursos.map(x => ({ curso: x.curso, hasta: x.hasta, plan: x.plan, id_llave: x.id_llave })) });
     escribir(K.cuenta, c);
     if (MIRU.app && MIRU.app.pintarAvisoAcceso) MIRU.app.pintarAvisoAcceso();
     if (A.estado === 'sin-conexion' || A.estado === 'error') { A.estado = 'pendiente'; avisar(); }
@@ -369,10 +440,31 @@
     const v = (c.cursos || []).find(x => x.curso === CURSO);
     return c.acceso || (v ? { hasta: v.hasta, plan: v.plan, vigente: true } : null);
   }
-  /** Según el reloj de este dispositivo, ¿ya pasó el último día? */
+  /** Según el reloj de este dispositivo (o la última fecha que dio el
+      servidor, si es más reciente), ¿ya pasó el último día? */
   function vencioLocal() {
     const a = accesoLocal();
-    return !!(a && a.hasta && String(a.hasta).slice(0, 10) < PLANES.hoy());
+    const c = leer(K.cuenta) || {};
+    const hoyLocal = PLANES.hoy();
+    const hoy = c.hoyServidor && String(c.hoyServidor) > hoyLocal ? String(c.hoyServidor).slice(0, 10) : hoyLocal;
+    return !!(a && a.hasta && String(a.hasta).slice(0, 10) < hoy);
+  }
+
+  /* --------------------------------------------- reloj del dispositivo */
+  function marcarReloj() {
+    const m = +leer(K.reloj) || 0;
+    if (Date.now() > m) escribir(K.reloj, Date.now());
+  }
+  /** ¿El reloj retrocedió desde la última vez? (alguien cambió la fecha) */
+  function relojAtrasado() {
+    const c = leer(K.cuenta) || {};
+    const m = Math.max(+leer(K.reloj) || 0, c.ultimoOk || 0, c.activado || 0);
+    return Date.now() < m - RELOJ_TOLERANCIA_MS;
+  }
+  /** ¿Hace falta comprobar el acceso con internet antes de seguir? */
+  function necesitaRed() {
+    const c = leer(K.cuenta); if (!c) return false;
+    return relojAtrasado() || Date.now() - (c.ultimoOk || 0) > DIAS_SIN_RED * 864e5;
   }
   A.acceso = () => {
     const a = accesoLocal(); if (!a || !a.hasta) return null;
@@ -437,17 +529,26 @@
         if (ok === null) { await bloquearVencido(true); return new Promise(() => {}); }
         if (!ok) return new Promise(() => {});
         A.sincronizar(true);
-      } else if (Date.now() - (cuenta.ultimoOk || 0) > DIAS_SIN_RED * 864e5) {
-        // Mucho tiempo sin comprobar el acceso: hace falta internet una vez
+      } else if (necesitaRed()) {
+        // Mucho tiempo sin comprobar el acceso, o el reloj retrocedió: hace falta internet una vez
+        const porReloj = relojAtrasado();
         let ok = await comprobar();
-        while (ok === null) { await pantallaSinRed(); ok = await comprobar(); }
+        while (ok === null) { await pantallaSinRed(porReloj); ok = await comprobar(); }
         if (ok) A.sincronizar(true);
       } else {
+        marcarReloj();
         comprobar().then(ok => { if (ok) A.sincronizar(true); });
       }
       tLatido = setInterval(() => { if (!document.hidden) comprobar(); }, LATIDO_MS);
       // A medianoche del último día se cierra solo, con o sin internet
       tVence = setInterval(async () => {
+        if (necesitaRed()) {
+          // Con miru abierto: pasó el plazo sin internet o cambiaron la fecha
+          const ok = await comprobar();
+          if (ok === null) global.location.reload();
+          return;
+        }
+        marcarReloj();
         if (!vencioLocal()) return;
         const ok = await comprobar();
         if (ok === null) bloquearVencido(true);
@@ -536,7 +637,7 @@
       if (A.modo !== 'supabase') {
         const l = sugLocal();
         const hoy = l.filter(x => Date.now() - new Date(x.creado_en).getTime() < 864e5).length;
-        if (hoy >= 10) throw new ErrorMiru('Ya enviaste 10 sugerencias hoy. ¡Gracias! Podrás enviar más mañana.');
+        if (hoy >= 10) throw new ErrorMiru('Ya enviaste 10 sugerencias hoy. Podrás enviar más mañana.');
         const per = P().perfilActivo();
         const s = { id: Date.now(), categoria: d.categoria || 'idea', texto, pantalla: d.pantalla || null, version: d.version || null,
           dispositivo: d.dispositivo || null, estado: 'nueva', respuesta: null, creado_en: new Date().toISOString(), actualizado_en: null,
@@ -611,7 +712,7 @@
   A.terminosHtml = () =>
     '<p><strong>Términos de uso de miru</strong></p><ul>' +
     '<li>Tu acceso es personal: solo tú puedes usarlo, en un dispositivo a la vez.</li>' +
-    '<li>No compartas el contenido (láminas, preguntas, flashcards, casos ni simulacros) con nadie: ni capturas, ni fotos, ni copias, ni grabaciones, ni reenvíos.</li>' +
+    '<li>No compartas el contenido (lecciones, preguntas, flashcards, casos ni simulacros) con nadie: ni capturas, ni fotos, ni copias, ni grabaciones, ni reenvíos.</li>' +
     '<li>Todo el contenido lleva tu número miru como marca de agua.</li>' +
     '<li>Si se comparte, la administradora puede suspender tu acceso sin reembolso.</li>' +
     '<li>El acceso dura lo que dice tu plan. Al vencer, el contenido se cierra solo hasta que renueves; tu progreso se conserva.</li>' +
@@ -637,9 +738,11 @@
     return v;
   }
 
-  function pantallaSinRed() {
+  function pantallaSinRed(porReloj) {
     return new Promise(resolve => {
-      pantallaMensaje('Conéctate a internet una vez', 'Hace más de ' + DIAS_SIN_RED + ' días que miru no comprueba tu acceso. Conéctate y pulsa «Reintentar»; luego vuelve a funcionar sin internet.',
+      pantallaMensaje('Conéctate a internet una vez', (porReloj
+        ? 'La fecha u hora de este dispositivo retrocedió, así que miru necesita comprobar tu acceso. Revisa que la fecha esté en automático, conéctate y pulsa «Reintentar».'
+        : 'Hace más de ' + DIAS_SIN_RED + ' días que miru no comprueba tu acceso. Conéctate y pulsa «Reintentar»; luego vuelve a funcionar sin internet.'),
         'Tu progreso está a salvo en este dispositivo.', 'Reintentar', v => { desmontar(v); resolve(); });
     });
   }
@@ -673,14 +776,32 @@
         '<button class="btn btn--pri acceso__enviar" type="submit">Entrar</button>' +
         (op.soloAdmin ? '' : '<button class="acceso__cambio" type="button" data-ir-a="alumno">Soy alumno</button>') +
         (op.cancelable ? '<button class="acceso__cambio" type="button" data-cancelar>Cancelar</button>' : '') +
+        '</form>' +
+        '<form data-f="dospasos" novalidate hidden>' +
+        '<div data-enlazar hidden>' +
+        '<p class="acceso__pie">1. Abre una app autenticadora en tu celular (Google Authenticator, Microsoft Authenticator o la que uses) y agrega una cuenta nueva escaneando este código:</p>' +
+        '<img class="acceso__qr" data-qr alt="Código QR para tu app autenticadora" width="180" height="180">' +
+        '<p class="acceso__pie">¿No puedes escanearlo? Escribe esta clave en la app: <code class="acceso__secreto" data-secreto></code></p>' +
+        '<p class="acceso__pie">2. Escribe abajo el código de 6 dígitos que te muestra la app.</p>' +
+        '</div>' +
+        '<label class="acceso__lbl" for="accTotp">Código de tu app autenticadora</label>' +
+        '<input class="acceso__in" id="accTotp" name="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" spellcheck="false">' +
+        '<div class="acceso__msg" role="alert"></div>' +
+        '<button class="btn btn--pri acceso__enviar" type="submit">Confirmar</button>' +
+        '<p class="acceso__pie">Es la verificación en dos pasos: aunque alguien conozca tu contraseña, sin tu celular no puede entrar como administradora.</p>' +
+        '<button class="acceso__cambio" type="button" data-volver-admin>Volver</button>' +
         '</form>');
-      const fA = v.querySelector('[data-f="alumno"]'), fD = v.querySelector('[data-f="admin"]');
+      const fA = v.querySelector('[data-f="alumno"]'), fD = v.querySelector('[data-f="admin"]'), fM = v.querySelector('[data-f="dospasos"]');
       const tit = v.querySelector('[data-tit]'), sub = v.querySelector('[data-sub]');
-      function mostrar(cual) {
-        fA.hidden = cual !== 'alumno'; fD.hidden = cual !== 'admin';
-        tit.textContent = cual === 'admin' ? 'Entrar como administradora' : 'Activa miru en este dispositivo';
-        sub.textContent = cual === 'admin' ? 'Con tu usuario (correo) y contraseña.' : 'Escribe tu número miru y el código de 5 minutos que te da la administradora.';
-        const f = cual === 'admin' ? fD : fA;
+      function mostrar(cual, enlazar) {
+        fA.hidden = cual !== 'alumno'; fD.hidden = cual !== 'admin'; fM.hidden = cual !== 'dospasos';
+        tit.textContent = cual === 'admin' ? 'Entrar como administradora'
+          : cual === 'dospasos' ? (enlazar ? 'Enlaza tu app autenticadora' : 'Verificación en dos pasos')
+          : 'Activa miru en este dispositivo';
+        sub.textContent = cual === 'admin' ? 'Con tu usuario (correo) y contraseña.'
+          : cual === 'dospasos' ? (enlazar ? 'Se hace una sola vez. Desde ahora, para entrar como administradora necesitarás tu contraseña y el código de tu app.' : 'Escribe el código de 6 dígitos que muestra tu app autenticadora.')
+          : 'Escribe tu número miru y el código de 5 minutos que te da la administradora.';
+        const f = cual === 'admin' ? fD : cual === 'dospasos' ? fM : fA;
         setTimeout(() => { const i = [...f.querySelectorAll('input')].find(x => !x.value) || f.querySelector('input'); i.focus(); }, 50);
       }
       mostrar(op.soloAdmin ? 'admin' : 'alumno');
@@ -688,7 +809,8 @@
       const verT = v.querySelector('[data-ver-terminos]');
       if (verT) verT.addEventListener('click', e => { e.preventDefault(); const t = v.querySelector('[data-terminos]'); t.hidden = !t.hidden; });
       const cancelar = v.querySelector('[data-cancelar]');
-      if (cancelar) cancelar.addEventListener('click', () => { desmontar(v); resolve(null); });
+      if (cancelar) cancelar.addEventListener('click', () => { A.cancelarAdmin(); desmontar(v); resolve(null); });
+      v.querySelector('[data-volver-admin]').addEventListener('click', () => { A.cancelarAdmin(); fM.totp.value = ''; mostrar('admin'); });
 
       function enviar(f, accion, texto) {
         f.addEventListener('submit', async e => {
@@ -705,7 +827,30 @@
         });
       }
       enviar(fA, () => A.activarCodigo(fA.numero.value, fA.codigo.value, op.idLlave, fA.terminos.checked), 'Activar');
-      enviar(fD, () => A.entrarAdmin(fD.usuario.value, fD.clave.value, op.idLlave), 'Entrar');
+      // Paso 1: contraseña. Paso 2: código de la app (y enlazarla la primera vez).
+      fD.addEventListener('submit', async e => {
+        e.preventDefault();
+        const msg = fD.querySelector('.acceso__msg'), btn = fD.querySelector('[type="submit"]');
+        msg.className = 'acceso__msg'; msg.textContent = '';
+        btn.disabled = true; btn.textContent = 'Comprobando…';
+        try {
+          const r = await A.entrarAdmin(fD.usuario.value, fD.clave.value);
+          fD.clave.value = '';
+          const en = fM.querySelector('[data-enlazar]');
+          en.hidden = r.paso !== 'enlazar';
+          if (r.paso === 'enlazar') {
+            const qr = fM.querySelector('[data-qr]');
+            qr.hidden = !/^data:image\//.test(r.qr);
+            if (!qr.hidden) qr.src = r.qr;
+            fM.querySelector('[data-secreto]').textContent = String(r.secreto || '').replace(/(.{4})/g, '$1 ').trim();
+          }
+          fM.querySelector('.acceso__msg').textContent = '';
+          mostrar('dospasos', r.paso === 'enlazar');
+        } catch (err) {
+          msg.className = 'acceso__msg acceso__msg--bad'; msg.textContent = err.message;
+        } finally { btn.disabled = false; btn.textContent = 'Entrar'; }
+      });
+      enviar(fM, () => A.verificarAdmin(fM.totp.value, op.idLlave), 'Confirmar');
     });
   };
 

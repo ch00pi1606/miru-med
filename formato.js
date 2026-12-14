@@ -21,6 +21,8 @@
   'use strict';
   const MIRU = global.MIRU;
 
+  const LETRAS = /\b[a-e]\s*y\s*[a-e]\b/i;
+  const ANCLA = /anteriores|alternativas|afirmaciones|opciones|señaladas|^(todas|todos|ninguna|ninguno|ambas|ambos)\b[^a-záéíóúñ]*$|^(todas|todos)\s+(son|las|se)\b/i;
   const SIN_MEZCLA = /\b(todas|todos|ninguna|ninguno|anteriores|ambas|ambos)\b|\b[a-e]\s*y\s*[a-e]\b/i;
 
   const Fm = MIRU.formato = {
@@ -94,6 +96,19 @@
 
     /** ¿Se pueden barajar las alternativas? */
     mezclable(p) { return p.mezclable !== false; },
+
+    /** Orden para mostrar. Las alternativas que remiten a las demás
+        («Todas las anteriores», «Ninguna») se quedan en su lugar y el resto
+        se baraja; si alguna nombra letras («a y c»), no se baraja nada. */
+    ordenAlternativas(p, mezclar) {
+      const al = p.alternativas || [];
+      const ids = al.map(a => a.id);
+      if (al.some(a => LETRAS.test(a.texto))) return ids;
+      const fija = al.map(a => ANCLA.test(String(a.texto).trim()));
+      const libres = mezclar(ids.filter((_, i) => !fija[i]));
+      let k = 0;
+      return ids.map((id, i) => fija[i] ? id : libres[k++]);
+    },
 
     /** Carga un banco del simulacro aplicando las reglas del mapa. */
     cargarBancoSimulador(esp, regla) {

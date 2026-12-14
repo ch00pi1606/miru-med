@@ -35,7 +35,7 @@
       '<span class="pl-check' + (pc.pct >= 80 ? ' hecho' : '') + '" aria-hidden="true"></span>' +
       '<span class="pl-txt"><span class="pl-nom">' + (c.numero ? c.numero + '. ' : '') + U.esc(c.nombre) + '</span>' +
       '<span class="pl-meta">' +
-      (con ? U.barra(pc.pct, true) + '<small>' + pc.pct + '%' + (lam ? ' · ' + lam + ' láminas' : '') +
+      (con ? U.barra(pc.pct, true) + '<small>' + pc.pct + '%' + (lam ? ' · ' + lam + ' secciones' : '') +
         (pasos.length ? ' · 👣 ' + okPasos + '/' + pasos.length : '') + '</small>'
         : '<small>Contenido en preparación</small>') +
       '</span></span></button></li>';
@@ -44,6 +44,7 @@
   function columnaModulo(m, opts) {
     opts = opts || {};
     const clases = MIRU.clasesDe(m.id);
+    clases.forEach(c => U.limpiarNombres(c));
     const p = MIRU.pct.modulo(m.id);
     return '<article class="columna" data-color="' + U.esc(m.color) + '">' +
       '<header class="columna-cabeza"><h3><button class="pl-tit" data-ir="' + ruta.modulo(m.id) + '" type="button">' + U.esc(m.nombre) + '</button></h3>' +
@@ -113,7 +114,7 @@
       const r = MIRU.temaPorId(uv.ruta.split('/')[4]);
       if (r) {
         const pt = MIRU.pct.tema(r.clase, r.tema);
-        const lam = pt.laminas && pt.laminas[1] ? ' · ' + pt.laminas[0] + ' de ' + pt.laminas[1] + ' láminas' : '';
+        const lam = pt.laminas && pt.laminas[1] ? ' · ' + pt.laminas[0] + ' de ' + pt.laminas[1] + ' secciones' : '';
         seguir = '<a class="seguir" href="' + U.esc(uv.ruta) + '" data-color="' + U.esc(r.modulo.color) + '">' +
           '<span class="seguir__tx"><span class="seguir__k">Continuar</span><span class="seguir__t">' + U.esc(r.tema.nombre) + '</span>' +
           '<span class="seguir__s">' + U.esc(r.modulo.nombre) + (r.clase.numero ? ' · clase ' + r.clase.numero : '') + lam + '</span>' + U.barra(pt.pct, true) + '</span>' +
@@ -215,11 +216,6 @@
       '<button class="btn" data-ir="#/repaso/' + m.id + '" type="button">🔁 Errores</button>' +
       (m.oral ? '<button class="btn" data-ir="#/oral/' + m.id + '" type="button">🎤 Simulacro oral</button>' : '') +
       '</div></header>' +
-      (m.docentes && m.docentes.length
-        ? '<div class="capa capa--curso"><div class="capa__t">Docentes cuyas clases se usan</div>' +
-          m.docentes.map(d => '<p><strong>' + U.esc(d.nombre) + '</strong>' + (d.cargo ? ' — <span class="nota">' + U.esc(d.cargo) + '</span>' : '') +
-            (d.clases ? '<br><span class="nota">Clases: ' + U.esc(d.clases) + '</span>' : '') + '</p>').join('') + '</div>'
-        : '') +
       (m.nota ? '<div class="nota-cinta">' + U.md(m.nota) + '</div>' : '') +
       '<h2 class="cinta">Clases</h2>' + clases.map(c => tarjetaClase(m, c)).join('');
   };
@@ -235,7 +231,6 @@
       (con ? '<strong class="tj__pc">' + p.pct + '%</strong>' : '<span class="eti eti--neu">En preparación</span>') + '</button>' +
       (con ? '<div class="tj__barra">' + U.barra(p.pct, true) + '</div>' : '') +
       '<div class="tj__cue">' +
-      (c.docente ? '<p class="nota">👩‍⚕️ ' + U.esc(c.docente) + '</p>' : '') +
       '<div class="temas-lista">' + temas.map(t => {
         const i = MIRU.inventarioTema(t);
         const pt = MIRU.pct.tema(c, t);
@@ -251,12 +246,13 @@
   V.clase = function (moduloId, claseId) {
     const m = MIRU.modulo(moduloId), c = MIRU.clase(claseId);
     if (!m || !c) return V.noEncontrado();
+    U.limpiarNombres(c);
     const p = MIRU.pct.clase(c);
     const nClase = MIRU.preguntasDeClase(c.id).length;
     return '<header class="cab-pag" data-color="' + U.esc(m.color) + '">' + U.anillo(p.pct, 64) +
       '<div class="cab-pag__t"><p class="cab-pag__sup">' + U.esc(m.nombre) + ' · Clase ' + (c.numero || '') + '</p>' +
       '<h1>' + U.esc(c.nombre) + '</h1>' + (c.subtitulo ? '<p class="nota">' + U.esc(c.subtitulo) + '</p>' : '') +
-      (c.docente ? '<p class="nota">👩‍⚕️ ' + U.esc(c.docente) + '</p>' : '') + '</div></header>' +
+      '</div></header>' +
       (c.objetivos && c.objetivos.length
         ? '<div class="tj"><h3>🎯 Al terminar esta clase deberías poder</h3><ul>' + c.objetivos.map(o => '<li>' + U.md(o) + '</li>').join('') + '</ul></div>' : '') +
       '<h2 class="cinta">Contenido del día</h2>' +
@@ -285,6 +281,7 @@
   V.tema = function (moduloId, claseId, temaId) {
     const m = MIRU.modulo(moduloId), c = MIRU.clase(claseId), t = MIRU.tema(claseId, temaId);
     if (!m || !c || !t) return V.noEncontrado();
+    U.limpiarNombres(c); U.limpiarNombres(t);
     MIRU.fuentes.reiniciarIndice();
     MIRU.fuentes.preregistrarTema(t);
     P().marcarTemaVisto(t.id);
@@ -308,8 +305,9 @@
       '<h1>' + U.esc(t.nombre) + '</h1>' +
       (t.subtitulo ? '<p class="nota">' + U.md(t.subtitulo) + '</p>' : '') +
       '<div class="tira">' + U.etiquetaPrioridad(t.prioridad) + (t.tiempo ? '<span class="eti eti--neu">⏱ ' + U.esc(t.tiempo) + '</span>' : '') +
-      (c.docente ? '<span class="eti eti--neu">👩‍⚕️ ' + U.esc(c.docente) + '</span>' : '') + huellaTema(t) + '</div></div>' +
+      huellaTema(t) + '</div></div>' +
       U.anillo(pt.pct, 60) + '</header>' +
+      (MIRU.clinicos ? MIRU.clinicos.pestanas(t.id, 'leccion') : '') +
       (t.conceptoAncla ? '<div class="capa capa--ancla"><div class="capa__t">⚓ Concepto ancla</div>' + U.parrafos(t.conceptoAncla) + '</div>' : '') +
       (t.prerequisitos && t.prerequisitos.length ? acordeon('📐 Antes de empezar: prerrequisitos',
         '<ul>' + t.prerequisitos.map(p => '<li><strong>' + U.md(p.que) + '</strong>' + (p.porQue ? ' — <span class="nota">' + U.md(p.porQue) + '</span>' : '') + '</li>').join('') + '</ul>') : '') +
@@ -320,14 +318,15 @@
       (t.esquemas && t.esquemas.length && !(t.secciones || []).some(s => s.tipo === 'esquema') ? '<h2 class="cinta">Fisiopatología</h2>' + t.esquemas.map(e => MIRU.esquemas.render(e)).join('') : '') +
       (t.casos && t.casos.length && !(t.secciones || []).some(s => s.tipo === 'caso') ? '<h2 class="cinta">🩺 Casos clínicos</h2>' + t.casos.map(x => MIRU.casos.render(x)).join('') : '') +
       (t.resumen ? bloqueResumen(t.resumen, '🧠 Resumen del tema') : '') +
-      (!inv.laminas && !secciones ? '<div class="nota-cinta">Las láminas de este tema están en preparación. Mientras tanto ya puedes practicar con las preguntas del banco.</div>' : '') +
+      (!inv.laminas && !secciones ? '<div class="nota-cinta">La lección de este tema está en preparación. Sus preguntas ya están disponibles.</div>' : '') +
       (!inv.laminas || !ctaPasito ? ctaPasito : '') +
       '<div class="tj practica"><h3>Practica este tema</h3><div class="tira">' +
       (nPas ? '<button class="btn btn--pri" data-ir="#/pasito/' + t.id + '" type="button">👣 Pasito (5 al azar)</button>' : '') +
+      (MIRU.clinicos && MIRU.clinicos.hay(t.id) ? '<button class="btn" data-ir="#/casos/' + t.id + '" type="button">🩺 ' + MIRU.clinicos.hay(t.id).n + ' casos clínicos</button>' : '') +
       (inv.flashcards ? '<button class="btn" data-ir="#/flashcards/tema/' + t.id + '" type="button">🎴 ' + inv.flashcards + ' flashcards</button>' : '') +
       (inv.preguntas > 5 ? '<button class="btn" data-ir="#/practica-tema/' + t.id + '" type="button">📝 Todas las preguntas (' + inv.preguntas + ')</button>' : '') +
       '<button class="btn" data-ir="#/repaso/' + m.id + '" type="button">🔁 Errores</button></div>' +
-      '<p class="nota">Pasitos superados en este tema: ' + P().pasitos(t.id).filter(x => x.aprobado).length + ' · Láminas leídas: ' + pt.laminas[0] + '/' + pt.laminas[1] + '</p></div>' +
+      '<p class="nota">Pasitos superados en este tema: ' + P().pasitos(t.id).filter(x => x.aprobado).length + ' · Secciones leídas: ' + pt.laminas[0] + '/' + pt.laminas[1] + '</p></div>' +
       '<div class="tj"><h3>📚 Fuentes consultadas</h3><div data-fuentes-tema></div>' +
       '<p class="nota">' + MIRU.fuentes.avisoPDF + (t.revision ? ' · <strong>Última revisión: ' + U.esc(t.revision) + '</strong>' : '') + '</p></div>';
 
@@ -556,15 +555,15 @@
   /* ================================================================ OTRAS */
   V.bienvenida = function () {
     return '<div class="bienvenida"><div class="bienvenida__nota"><span class="bienvenida__icono acceso__logo" aria-hidden="true"></span>' +
-      '<h1>Hola, soy miru</h1><p>Tu planificador de Cirugía I: láminas, pasitos, flashcards y simulacros.</p>' +
-      '<form data-form="perfil"><label class="campo"><span class="campo__l">¿Cómo te llamas?</span>' +
-      '<input name="nombre" autocomplete="given-name" maxlength="40" required placeholder="Tu nombre"></label>' +
+      '<h1>miru · Cirugía I</h1><p>Lecciones, preguntas, flashcards y simulacros del curso, ordenados por semana.</p>' +
+      '<form data-form="perfil"><label class="campo"><span class="campo__l">Tu nombre</span>' +
+      '<input name="nombre" autocomplete="given-name" maxlength="40" required placeholder="Como quieres que aparezca"></label>' +
       '<button class="boton" type="submit">Empezar</button></form>' +
-      '<p class="nota">Tu avance se guarda en este dispositivo, en tu perfil. Si alguien más usa este equipo, podrá crear el suyo.</p></div></div>';
+      '<p class="nota">' + ((window.MIRU_CONFIG || {}).modo === 'supabase' ? 'Tu avance se guarda en tu cuenta y se sincroniza.' : 'Tu avance se guarda en este dispositivo, en tu perfil. Si alguien más usa este equipo, puede crear el suyo.') + '</p></div></div>';
   };
 
   V.noEncontrado = function () {
-    return MIRU.ui.vacio('brujula', 'No encontré esa página', '<a href="#/">Volver a Mi semestre</a>');
+    return MIRU.ui.vacio('brujula', 'Página no encontrada', '<a href="#/">Volver a Mi semestre</a>');
   };
 
 })(window);

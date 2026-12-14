@@ -165,12 +165,14 @@
           usados[firma] = true; elegidas.push(cand[i]); k++;
         }
       });
-      U.mezclar(elegidas).forEach(p => preguntas.push({ id: p.id, mod: m, orden: MIRU.preguntas.orden(p) }));
+      elegidas.forEach(p => preguntas.push({ id: p.id, mod: m, orden: MIRU.preguntas.orden(p) }));
     });
+    // El reparto por semana o especialidad asegura que entre todo el curso,
+    // pero el orden se sortea entero: las preguntas salen mezcladas.
     const ahora = Date.now();
     return {
       id: U.id('sim'), clave, inicio: ahora, limite: ahora + cfg.minutos * 60000,
-      preguntas, resp: {}, marcadas: {}, actual: 0
+      preguntas: U.mezclar(preguntas), resp: {}, marcadas: {}, actual: 0
     };
   };
 
@@ -329,13 +331,11 @@
   }
 
   function pintarExamen() {
-    const mods = [...new Set(ses.preguntas.map(p => p.mod))];
-    const mapa = mods.map(m => {
-      const idx = []; ses.preguntas.forEach((p, i) => { if (p.mod === m) idx.push(i); });
-      return '<div class="mapa-col" data-color="' + colorMod(m) + '"><p>' + U.esc(nombreMod(m)) + '</p><div class="mapa-casillas">' +
-        idx.map(i => '<button class="casilla-nav" data-ir="' + i + '" type="button" aria-label="Pregunta ' + (i + 1) + '">' + (i + 1) + '</button>').join('') +
-        '</div></div>';
-    }).join('');
+    // Durante el examen no se dice de qué semana ni de qué tema es cada
+    // pregunta: eso se ve recién en la revisión.
+    const mapa = '<div class="mapa-col"><p>Preguntas</p><div class="mapa-casillas">' +
+      ses.preguntas.map((p, i) => '<button class="casilla-nav" data-ir="' + i + '" type="button" aria-label="Pregunta ' + (i + 1) + '">' + (i + 1) + '</button>').join('') +
+      '</div></div>';
     $c.innerHTML =
       '<header class="barra-examen">' +
         '<p class="barra-titulo">' + U.esc(tituloClave(ses.clave)) + '</p>' +
@@ -361,13 +361,10 @@
   function pintarPregunta() {
     const i = ses.actual, item = ses.preguntas[i], q = MIRU.pregunta(item.id);
     const total = ses.preguntas.length, marcada = !!ses.marcadas[i];
-    const tema = MIRU.temaPorId(q.temaId);
     const c = document.getElementById('pregunta');
-    c.setAttribute('data-color', colorMod(item.mod));
+    c.removeAttribute('data-color');
     c.innerHTML =
-      '<header class="pregunta-cabeza"><p class="pregunta-esp">' + U.esc(nombreMod(item.mod)) + '</p>' +
-      '<p class="pregunta-num">Pregunta ' + (i + 1) + ' de ' + total + '</p></header>' +
-      '<p class="pregunta-tema">' + U.esc(tema ? tema.tema.nombre : (MIRU.clase(q.claseId) || {}).nombre || '') + '</p>' +
+      '<header class="pregunta-cabeza"><p class="pregunta-num">Pregunta ' + (i + 1) + ' de ' + total + '</p></header>' +
       '<fieldset class="alternativas"><legend class="enunciado">' + U.txt(q.enunciado, q.marcado) + '</legend>' +
       item.orden.map((id, k) => {
         const a = q.alternativas.find(x => x.id === id); if (!a) return '';
@@ -499,7 +496,7 @@
         '<div class="nota-adhesiva nota-grande ' + (ok ? 'nota-verde' : 'nota-rosa') + '">' +
           '<p class="nota-numero">' + U.num(it.nota) + '<span> / ' + REGLAS.NOTA_MAXIMA + '</span></p>' +
           '<p class="nota-estado">' + (ok ? 'Aprobado' : 'Desaprobado') + '</p></div>' +
-        '<div class="resultado-texto"><h1>' + (ok ? '¡Lo lograste!' : 'Todavía no, pero ya sabes qué repasar') + '</h1>' +
+        '<div class="resultado-texto"><h1>' + (ok ? 'Aprobado' : 'Todavía no, pero ya sabes qué repasar') + '</h1>' +
           '<p>' + it.aciertos + ' correctas de ' + it.total + '. ' + (sinResp ? sinResp + ' sin responder. ' : '') +
           'Tiempo usado: ' + U.reloj(it.duracionSeg * 1000) + (it.porTiempo ? ' (se entregó al acabarse el tiempo)' : '') + '.</p>' +
           '<p class="h-fecha">' + U.esc(tituloClave(it.tipo)) + ' · ' + U.esc(U.fechaCorta(it.fecha)) + '</p>' + proximo +
@@ -553,7 +550,7 @@
     cont.querySelector('#conteo').textContent = vis.length + (vis.length === 1 ? ' pregunta' : ' preguntas') + ' en esta vista.' +
       (falt ? ' ' + falt + ' ya no están en el banco y no se pueden mostrar.' : '');
     cont.querySelector('#lista-revision').innerHTML = vis.length ? vis.join('')
-      : '<p class="vacio">No hay preguntas con este filtro. ' + (filtro.estado === 'incorrectas' ? '¡Las respondiste todas bien!' : 'Prueba con «Todas».') + '</p>';
+      : '<p class="vacio">No hay preguntas con este filtro. ' + (filtro.estado === 'incorrectas' ? 'Respondiste bien todas.' : 'Prueba con «Todas».') + '</p>';
   }
 
   function resaltar(texto, dato, marcado) {

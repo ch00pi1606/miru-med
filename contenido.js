@@ -117,8 +117,8 @@
     } catch (e) {}
   };
 
-  async function descifrar(paq, llave) {
-    const datos = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(paq.iv) }, llave, b64(paq.datos));
+  async function descifrar(paq, llave, binario) {
+    const datos = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(paq.iv) }, llave, binario || b64(paq.datos));
     let texto;
     if (paq.comprimido) {
       if (!global.DecompressionStream) throw new Error('Tu navegador es demasiado antiguo para abrir miru. Actualízalo.');
@@ -134,14 +134,21 @@
     const paq = global.MIRU_PAQUETE;
     if (!paq) throw new Error('Falta paquete.js');
     C.version = paq.version; C.fecha = paq.fecha; C.novedades = paq.novedades || [];
-    C.idLlave = paq.idLlave;
+    C.idLlave = paq.idLlave; C.curso = paq.curso || null; C.rutaCasos = paq.rutaCasos || null;
+    // El contenido del curso se descarga en paralelo mientras se entra.
+    let binP = null;
+    const bajar = () => binP || (binP = !paq.archivo ? Promise.resolve(null) : fetch(paq.archivo)
+      .then(r => { if (!r.ok) throw new Error('No se pudo descargar el contenido (' + r.status + '). Revisa tu conexión.'); return r.arrayBuffer(); })
+      .catch(e => { binP = null; throw /descargar/.test(e.message) ? e : new Error('No se pudo descargar el contenido. Revisa tu conexión e intenta de nuevo.'); }));
+    bajar().catch(() => {});
     if (!global.crypto || !crypto.subtle) throw new Error('Este navegador no permite abrir contenido cifrado. Ábrelo desde el enlace (https).');
 
     let guardada = await leerLlave();
     let llave = guardada && guardada.idLlave === paq.idLlave ? guardada.llave : null;
 
     if (llave) {
-      try { MIRU.importarDatos(await descifrar(paq, llave)); return; }
+      const bin = await bajar();
+      try { MIRU.importarDatos(await descifrar(paq, llave, bin)); C._llave = llave; return; }
       catch (e) { llave = null; }
     }
     // Con Supabase, un dispositivo ya ligado (o la administradora) recibe la
@@ -154,8 +161,16 @@
     if (!crudo) crudo = await pedirCodigo(paq);
     llave = await importarLlave(crudo);
     await guardarLlave(llave, paq.idLlave);
-    MIRU.importarDatos(await descifrar(paq, llave));
+    MIRU.importarDatos(await descifrar(paq, llave, await bajar()));
+    C._llave = llave;
   }
+
+  /** Descifra un archivo extra que se carga bajo demanda (p. ej., los casos
+      clínicos de un tema) con la misma llave del paquete. */
+  C.descifrarExtra = async function (paq) {
+    if (!C._llave) throw new Error('El contenido aún no está activado en este dispositivo.');
+    return descifrar(paq, C._llave);
+  };
 
   /** Pantalla de activación. Resuelve con la llave cruda. */
   function pedirCodigo(paq) {

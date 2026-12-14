@@ -88,7 +88,7 @@
     const at = document.getElementById('atras'); if (!at) return;
     const previa = pila.length > 1 ? pila[pila.length - 2] : null;
     const padre = partes.slice(0, -1).reverse().find(p => p.h);
-    const nombre = previa ? (MIRU.sugerencias ? MIRU.sugerencias.nombrePantalla(previa) : 'Atrás') : padre ? padre.t : 'Mi semestre';
+    const nombre = previa ? ((MIRU.sugerencias && MIRU.sugerencias.nombrePantalla(previa)) || 'Atrás') : padre ? padre.t : 'Mi semestre';
     at.setAttribute('href', previa || (padre ? padre.h : '#/'));
     at.dataset.atras = previa ? '1' : '';
     at.innerHTML = MIRU.icono('atras') + '<span>' + U.esc(U.recorta(nombre, 28)) + '</span>';
@@ -148,6 +148,9 @@
         return;
       }
       case 'pasito': return vistaPasito(p[1], migas);
+      case 'lectura': return vistaLectura(p[1], migas);
+      case 'casos': return vistaCasos(p[1], null, migas);
+      case 'caso': return vistaCasos(p[1], p[2], migas);
       case 'practica': return vistaPractica('clase', p[1], migas);
       case 'practica-tema': return vistaPractica('tema', p[1], migas);
       case 'reintentar': return vistaReintentar(p[1], migas);
@@ -230,6 +233,27 @@
       tipo: 'pasito', temaId, preguntas: MIRU.pasitos.elegir(temaId),
       alSalir: () => { location.hash = rt; }, alTerminar: () => pintarNav(location.hash)
     });
+  }
+
+  /* Lectura de corrido del tema, con subrayado (#/lectura/tema) */
+  function vistaLectura(temaId, migas) {
+    const r = MIRU.temaPorId(temaId);
+    if (!r || !MIRU.lectura || !MIRU.lectura.hay(temaId)) return pintar(V.noEncontrado(), migas);
+    migas.push({ t: r.modulo.nombre, h: '#/modulo/' + r.modulo.id }, { t: r.tema.nombre, h: MIRU.rutaTema(temaId) }, { t: 'Lectura' });
+    pintar('<div id="zonaLectura"></div>', migas);
+    MIRU.lectura.montar(document.getElementById('zonaLectura'), temaId);
+  }
+
+  /* Casos clínicos del tema: lista (#/casos/tema) o un caso (#/caso/tema/id) */
+  function vistaCasos(temaId, casoId, migas) {
+    const r = MIRU.temaPorId(temaId);
+    if (!r || !MIRU.clinicos.hay(temaId)) return pintar(V.noEncontrado(), migas);
+    migas.push({ t: r.modulo.nombre, h: '#/modulo/' + r.modulo.id }, { t: r.tema.nombre, h: MIRU.rutaTema(temaId) });
+    if (casoId) migas.push({ t: 'Casos clínicos', h: '#/casos/' + temaId }, { t: 'Caso' });
+    else migas.push({ t: 'Casos clínicos' });
+    pintar('<div id="zonaCasos"></div>', migas);
+    const z = document.getElementById('zonaCasos');
+    if (casoId) MIRU.clinicos.montarCaso(z, temaId, casoId); else MIRU.clinicos.montarLista(z, temaId);
   }
 
   function vistaPractica(ambito, id, migas) {

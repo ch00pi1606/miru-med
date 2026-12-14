@@ -8,6 +8,10 @@
 <meta name="theme-color" content="#F2F2F5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
+<!-- Seguridad: solo se ejecutan los archivos de miru y solo se habla con Supabase.
+     Si alguien colara código en un texto, el navegador no lo ejecuta. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="miru-192.png" type="image/png">
 <link rel="apple-touch-icon" href="miru-180.png">
@@ -78,6 +82,8 @@
 <script src="flashcards.js"></script>
 <script src="esquemas.js"></script>
 <script src="casos.js"></script>
+<script src="clinicos.js"></script>
+<script src="lectura.js"></script>
 <script src="oral.js"></script>
 <script src="laminas.js"></script>
 <script src="vistas.js"></script>
@@ -86,7 +92,7 @@
 <script src="proteccion.js"></script>
 
 <!-- CONTENIDO: índice de archivos (modo abierto) o paquete cifrado (publicación) -->
-<script src="paquete.js?v=2026.12.03-1"></script>
+<script src="paquete.js?v=2026.12.14-8"></script>
 
 <!-- ARRANQUE -->
 <script src="app.js"></script>

@@ -77,7 +77,7 @@
       }
       if (!f) return '';
       return '<p class="autoria">Basado en la clase «' + U.esc(f.titulo || t.nombre) + '» ' +
-        (f.docente ? 'de ' + U.esc(f.docente) : 'del docente') + (f.anio ? ' (' + U.esc(f.anio) + ')' : '') + '. ' +
+        'del docente' + (f.anio ? ' (' + U.esc(f.anio) + ')' : '') + '. ' +
         'Redacción y esquemas propios de miru: no reproduce las diapositivas del docente.' +
         (f.nota ? ' ' + U.esc(f.nota) : '') + '</p>';
     }

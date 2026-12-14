@@ -29,8 +29,7 @@
 
     /** Orden de alternativas para mostrar (barajado si se puede). */
     orden(p) {
-      const ids = (p.alternativas || []).map(a => a.id);
-      return MIRU.formato.mezclable(p) ? U.mezclar(ids) : ids;
+      return MIRU.formato.ordenAlternativas(p, U.mezclar);
     },
 
     render(p, opts) {
@@ -108,7 +107,8 @@
 
     /** Bloque de fuentes con la jerarquía docente > guía > libro. */
     fuentes(p) {
-      const f = p.fuentes || {};
+      const f0 = p.fuentes || {}, N = U.sinNombres;
+      const f = Object.assign({}, f0, { docente: N(f0.docente), guia: N(f0.guia), libro: N(f0.libro) });
       let h = '';
       if (f.docente) h += '<div class="fte"><h5>Tu docente dice</h5><p>' + T(p, f.docente) + '</p></div>';
       if (f.discrepancia && f.guia) {
@@ -121,9 +121,9 @@
         h += '<div class="fte"><h5>La guía añade</h5><p>' + T(p, f.guia) + '</p></div>';
       }
       if (f.libro) h += '<div class="fte"><h5>Libro o fuente oficial</h5><p>' + T(p, f.libro) + '</p></div>';
-      const refs = (p.referencias || []).map(r => '<li>' + T(p, r) + '</li>').join('');
+      const refs = (p.referencias || []).map(r => '<li>' + T(p, N(r)) + '</li>').join('');
       const et = [];
-      et.push('<span class="eti eti--neu" title="' + U.esc(p.procedencia || '') + '">' +
+      et.push('<span class="eti eti--neu" title="' + U.esc(N(p.procedencia || '')) + '">' +
         (p.origen === 'banco' ? 'Pregunta de examen' : p.origen === 'modulo' ? 'Pregunta del módulo' : 'Creada para practicar') + '</span>');
       if (p.tipoClave && CLAVE[p.tipoClave]) et.push('<span class="eti eti--clave-' + U.esc(p.tipoClave === 'guía' ? 'guia' : p.tipoClave) + '" title="' + U.esc(CLAVE[p.tipoClave][1]) + '">' + CLAVE[p.tipoClave][0] + '</span>');
       if (f.discrepancia) et.push('<span class="eti eti--bad">Discrepancia entre fuentes</span>');
@@ -131,7 +131,7 @@
       return '<details class="fb__fuentes"><summary>Fuentes y procedencia</summary>' + h +
         (refs ? '<h5 class="refs-t">Referencias</h5><ol class="referencias">' + refs + '</ol>' : '') +
         '<p class="etiquetas">' + et.join('') + '</p>' +
-        (p.procedencia ? '<p class="procedencia">Procedencia: ' + U.esc(p.procedencia) + '</p>' : '') +
+        (p.procedencia ? '<p class="procedencia">Procedencia: ' + U.esc(N(p.procedencia)) + '</p>' : '') +
         '</details>';
     },
 

@@ -132,8 +132,22 @@
       return false;
     }
     banco[p.id] = p;
+    aplicarAjuste(p);
     MIRU._idxPreg = null;
     return true;
+  };
+
+  /* Ajustes de redacción de alternativas, por id de pregunta y de
+     alternativa: { 'gen-c02-p10': { b: 'texto nuevo' } }. Sirven para que
+     las alternativas tengan largo y forma parejos sin tocar los bancos. */
+  const ajustes = MIRU.ajustesAlternativas = MIRU.ajustesAlternativas || {};
+  function aplicarAjuste(p) {
+    const a = ajustes[p.id];
+    if (!a || !Array.isArray(p.alternativas)) return;
+    p.alternativas = p.alternativas.map(x => a[x.id] ? Object.assign({}, x, { texto: a[x.id] }) : x);
+  }
+  MIRU.ajustarAlternativas = function (obj) {
+    Object.keys(obj || {}).forEach(id => { ajustes[id] = Object.assign({}, ajustes[id], obj[id]); if (banco[id]) aplicarAjuste(banco[id]); });
   };
   MIRU.pregunta = id => banco[id] || null;
 
@@ -210,7 +224,8 @@
       modulos: datos.modulos,
       clases: datos.clases,
       fuentes: MIRU.fuentes ? MIRU.fuentes.todas() : [],
-      banco: Object.values(banco)
+      banco: Object.values(banco),
+      casosIndice: MIRU.casosIndice || {}
     };
   };
 
@@ -223,6 +238,7 @@
       const f = {}; d.fuentes.forEach(x => { f[x.id] = x; }); MIRU.fuentes.registrar(f);
     }
     (d.banco || []).forEach(MIRU.agregarPregunta);
+    if (d.casosIndice) MIRU.casosIndice = d.casosIndice;
     reindexar();
   };
 
@@ -230,6 +246,34 @@
      4. UTILIDADES
      ----------------------------------------------------------------------- */
   const U = MIRU.util = {
+    /** Quita los nombres de los docentes de las etiquetas de los temas
+        («Dr. Apellido», «de la Dra. Apellido», «M.C. Nombre Apellido»…). */
+    sinNombres(s) {
+      if (typeof s !== 'string' || !/\b(?:Dra?|M\.C|Mg)\.\s/.test(s)) return s;
+      const PAL = "(?:[A-ZÁÉÍÓÚÑ]\\.|[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+(?:-[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+)?)";
+      const NOM = "(?:Dra?|M\\.C|Mg)\\.\\s+" + PAL + "(?:\\s+(?:del\\s+)?" + PAL + ")*";
+      let t = s
+        .replace(new RegExp("\\(?docente:\\s*" + NOM + "\\)?", 'g'), m => m[0] === '(' ? '' : 'docente')
+        .replace(new RegExp("\\b(del|de la|de los|al|a la|el|la|los)\\s+" + NOM, 'g'), (m, art) => art + ' docente')
+        .replace(new RegExp(NOM, 'g'), 'Docente');
+      return t
+        .replace(/\b([Dd]ocente)(?:\s*(?:·|y|,)\s*(?:el |la )?[Dd]ocente)+/g, '$1')
+        .replace(/^Docente(?=\s*(?:\(|$))/, 'Docente')
+        .replace(/\(Docente/g, '(docente').replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').replace(/\s+([.,;)])/g, '$1').trim();
+    },
+    /** Aplica sinNombres a las etiquetas de un tema (títulos, orígenes, rótulos). Idempotente. */
+    limpiarNombres(o, vistos) {
+      vistos = vistos || new Set();
+      if (!o || typeof o !== 'object' || vistos.has(o)) return o;
+      vistos.add(o);
+      const CLAVES = ['origen', 'etCurso', 'etOtra', 'titulo', 'titulo2', 'subtitulo', 'nombre', 'fuente', 'nota', 'docente'];
+      Object.keys(o).forEach(k => {
+        const v = o[k];
+        if (typeof v === 'string') { if (CLAVES.includes(k) && !(k === 'docente' && !/^(?:Dra?|M\.C|Mg)\.\s/.test(v))) o[k] = U.sinNombres(v); }
+        else if (v && typeof v === 'object' && k !== 'figura') U.limpiarNombres(v, vistos);
+      });
+      return o;
+    },
     esc(s) {
       return String(s == null ? '' : s)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

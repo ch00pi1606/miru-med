@@ -228,6 +228,7 @@
         if (!b) { r[k][id] = a; return; }
         r[k][id] = Object.assign({}, b, a, {
           completado: !!(a.completado || b.completado),
+          mejor: Math.max(a.mejor || 0, b.mejor || 0) || undefined,
           explorado: !!(a.explorado || b.explorado),
           ts: mayor(a.ts, b.ts)
         });
@@ -368,6 +369,8 @@
       if (!t.seccionesVistas.includes(secId)) { t.seccionesVistas.push(secId); t.ts = Date.now(); guardar(); }
     },
     seccionVista(temaId, secId) { const t = estado.temas[temaId]; return !!(t && t.seccionesVistas.includes(secId)); },
+    subrayados(temaId) { const t = estado.temas[temaId]; return (t && t.subrayados) || []; },
+    ponerSubrayados(temaId, lista) { const t = P.tema(temaId); t.subrayados = lista; t.ts = Date.now(); guardar(); },
     completarTema(id, v) { const t = P.tema(id); t.completado = v !== false; t.ts = Date.now(); guardar(); },
 
     /* --- preguntas --- */
@@ -409,6 +412,14 @@
       c.completado = true; c.ts = Date.now(); if (ctx) c.moduloId = ctx.moduloId; guardar();
     },
     caso: id => estado.casos[id] || null,
+    /** Caso clínico por pasos: guarda el último y el mejor porcentaje. */
+    resultadoCaso(id, pct, ctx) {
+      const c = estado.casos[id] || (estado.casos[id] = { completado: false, ts: 0 });
+      c.completado = true; c.ts = Date.now(); c.pct = pct;
+      c.mejor = Math.max(c.mejor || 0, pct); c.intentos = (c.intentos || 0) + 1;
+      if (ctx) { c.temaId = ctx.temaId; c.moduloId = ctx.moduloId; }
+      guardar();
+    },
     explorarEsquema(id, ctx) {
       const e = estado.esquemas[id] || (estado.esquemas[id] = { explorado: false, ts: 0 });
       e.explorado = true; e.ts = Date.now(); if (ctx) e.moduloId = ctx.moduloId; guardar();
@@ -444,8 +455,23 @@
      Láminas vistas 35 % · preguntas acertadas 35 % · pasito aprobado 15 %
      · flashcards dominadas 15 %. Solo cuenta lo que el tema tiene.
      ----------------------------------------------------------------------- */
+  /* Las láminas de la semana 1 pasaron a secciones (versión 2026.12.14-8):
+     lo leído como «lam-x» cuenta para las secciones que salieron de esa lámina. */
+  function migrarLaminas(tema, t) {
+    if (!t || !tema.secciones || !t.seccionesVistas.some(id => id.indexOf('lam-') === 0)) return;
+    let cambio = false;
+    tema.secciones.forEach((s, i) => {
+      const sid = 'sec-' + tema.id + '-' + i;
+      if (s.lam && t.seccionesVistas.includes('lam-' + s.lam) && !t.seccionesVistas.includes(sid)) { t.seccionesVistas.push(sid); cambio = true; }
+    });
+    const antes = t.seccionesVistas.length;
+    t.seccionesVistas = t.seccionesVistas.filter(id => id.indexOf('lam-') !== 0);
+    if (cambio || antes !== t.seccionesVistas.length) guardar();
+  }
+
   function pctTema(tema) {
     const t = estado.temas[tema.id];
+    migrarLaminas(tema, t);
     const idsLam = (tema.laminas || []).map(l => 'lam-' + l.id)
       .concat((tema.secciones || []).map((s, i) => (s.tipo === 'pregunta' || s.tipo === 'caso') ? null : 'sec-' + tema.id + '-' + i).filter(Boolean));
     const vistas = t ? idsLam.filter(id => t.seccionesVistas.includes(id)).length : 0;

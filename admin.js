@@ -149,7 +149,7 @@
       const inc = A.incoherencias();
       const ib = MIRU.contenido.informeBanco;
       const tot = { lam: 0, preg: Object.keys(MIRU.banco).length, fc: 0 };
-      inv.forEach(m => m.clases.forEach(c => c.temas.forEach(t => { tot.lam += t.laminas; tot.fc += t.flashcards; })));
+      inv.forEach(m => m.clases.forEach(c => c.temas.forEach(t => { tot.lam += t.secciones || 0; tot.fc += t.flashcards; })));
       const porTipo = {};
       inc.forEach(x => { porTipo[x.tipo] = (porTipo[x.tipo] || 0) + 1; });
 
@@ -158,7 +158,7 @@
         (SB() ? A.htmlAlumnos()
           : '<div class="capa capa--aviso"><div class="capa__t">Seguridad, dicho claro</div><p>Mientras miru viva solo en el navegador, este modo es una comodidad, no un candado: quien sepa usar las herramientas del navegador puede activarlo. Con Supabase, el rol de administrador se comprobará en el servidor.</p></div>') +
         '<div class="estat">' +
-        '<div class="estat__c"><div class="estat__v">' + tot.lam + '</div><div class="estat__e">Láminas</div></div>' +
+        '<div class="estat__c"><div class="estat__v">' + tot.lam + '</div><div class="estat__e">Secciones</div></div>' +
         '<div class="estat__c"><div class="estat__v">' + tot.preg + '</div><div class="estat__e">Preguntas en el banco</div></div>' +
         '<div class="estat__c"><div class="estat__v">' + tot.fc + '</div><div class="estat__e">Flashcards</div></div>' +
         '<div class="estat__c"><div class="estat__v">' + inc.length + '</div><div class="estat__e">Incoherencias</div></div></div>' +
@@ -170,9 +170,9 @@
         (MIRU.contenido.novedades.length ? '<p><strong>Novedades de esta versión:</strong></p><ul>' + MIRU.contenido.novedades.map(x => '<li>' + U.md(x) + '</li>').join('') + '</ul>' : '') +
         '</div>' +
 
-        '<div class="tj"><h3>Inventario</h3><div class="tablaWrap"><table class="t"><thead><tr><th>Módulo / clase / tema</th><th>Láminas</th><th>Preguntas</th><th>Opción múlt.</th><th>Otros formatos</th><th>Flashcards</th><th>Casos</th></tr></thead><tbody>' +
+        '<div class="tj"><h3>Inventario</h3><div class="tablaWrap"><table class="t"><thead><tr><th>Módulo / clase / tema</th><th>Secciones</th><th>Preguntas</th><th>Opción múlt.</th><th>Otros formatos</th><th>Flashcards</th><th>Casos</th></tr></thead><tbody>' +
         inv.map(m => '<tr class="t-grupo"><td colspan="7">' + U.esc(m.nombre) + '</td></tr>' + m.clases.map(c => c.temas.map(t =>
-          '<tr><td>' + (c.numero ? c.numero + '. ' : '') + U.esc(t.nombre) + '<br><code>' + U.esc(t.id) + '</code></td><td>' + t.laminas + '</td><td>' + t.preguntas + '</td><td>' + t.opcion + '</td><td>' + t.otras + '</td><td>' + t.flashcards + '</td><td>' + t.casos + '</td></tr>').join('') +
+          '<tr><td>' + (c.numero ? c.numero + '. ' : '') + U.esc(t.nombre) + '<br><code>' + U.esc(t.id) + '</code></td><td>' + (t.secciones || 0) + '</td><td>' + t.preguntas + '</td><td>' + t.opcion + '</td><td>' + t.otras + '</td><td>' + t.flashcards + '</td><td>' + t.casos + '</td></tr>').join('') +
           (c.integradoras ? '<tr><td>' + U.esc(c.nombre) + ' · integradoras</td><td></td><td>' + c.integradoras + '</td><td colspan="4"></td></tr>' : '')).join('')).join('') +
         '</tbody></table></div>' +
         (ib ? '<p class="nota">Banco del simulador: ' + Object.entries(ib.simulador).map(([k, v]) => k + ' ' + v.cargadas + (v.sinTema.length ? ' (' + v.sinTema.length + ' sin tema)' : '')).join(' · ') +
@@ -253,9 +253,9 @@
 
     mensajeCobro(a, c) {
       const f = diaLocal(c.hasta), d = MIRU.planes.dias(c.hasta), nom = (a.nombre || '').split(' ')[0];
-      if (d < 0) return 'Hola, ' + nom + ' 👋 Tu acceso a miru (Cirugía I) venció el ' + f + ' y el contenido se cerró. Cuando renueves, solo vuelve a abrir miru: tu progreso sigue guardado y no necesitas un código nuevo.';
-      if (c.origen === 'prueba') return 'Hola, ' + nom + ' 👋 Tu prueba de miru (Cirugía I) termina el ' + f + '. Si quieres seguir estudiando, avísame para activarte el plan mensual o semestral. Tu progreso se conserva.';
-      return 'Hola, ' + nom + ' 👋 Tu acceso a miru (Cirugía I, plan ' + MIRU.planes.nombre(c.origen).toLowerCase() + ') vence el ' + f + '. Para seguir estudiando sin cortes, renueva antes de esa fecha. ¡Gracias!';
+      if (d < 0) return 'Hola, ' + nom + '. Tu acceso a miru (Cirugía I) venció el ' + f + ' y el contenido se cerró. Cuando renueves, solo vuelve a abrir miru: tu progreso sigue guardado y no necesitas un código nuevo.';
+      if (c.origen === 'prueba') return 'Hola, ' + nom + '. Tu prueba de miru (Cirugía I) termina el ' + f + '. Si quieres seguir estudiando, avísame para activarte el plan mensual o semestral. Tu progreso se conserva.';
+      return 'Hola, ' + nom + '. Tu acceso a miru (Cirugía I, plan ' + MIRU.planes.nombre(c.origen).toLowerCase() + ') vence el ' + f + '. Para seguir estudiando sin cortes, renueva antes de esa fecha. Gracias.';
     },
 
     async copiar(texto) {

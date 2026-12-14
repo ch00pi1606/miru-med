@@ -81,10 +81,10 @@
           '<div class="pas-res ' + (aprobado ? 'pas-res--ok' : 'pas-res--mal') + '">' +
           '<div class="nota-adhesiva ' + (aprobado ? 'nota-verde' : 'nota-rosa') + ' pas-res__nota">' +
           '<p class="pas-res__num">' + ac + '<span> / ' + total + '</span></p>' +
-          '<p>' + (aprobado ? '¡Pasito superado!' : 'Casi: vuelve a intentarlo') + '</p></div>' +
+          '<p>' + (aprobado ? 'Pasito aprobado' : 'Casi: vuelve a intentarlo') + '</p></div>' +
           '<div>' + huellas() +
           '<p>' + (aprobado
-            ? 'Bien. Este tema queda marcado con su pasito en tu planificador.'
+            ? 'El tema queda marcado como aprobado en tu semestre.'
             : 'Necesitas ' + Math.ceil(APRUEBA * total) + ' de ' + total + '. Repasa lo que fallaste y pide otro pasito: saldrán otras preguntas.') + '</p>' +
           '<div class="tira">' +
           (cfg.temaId ? '<button class="btn btn--pri" data-acc="otro" type="button">👣 Otro pasito</button>' : '') +

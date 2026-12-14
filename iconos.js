@@ -96,7 +96,8 @@
     '⬆': 'subir', '💾': 'guardar', '☀️': 'sol', '☀': 'sol', '🌙': 'luna', '🖥': 'monitor', '🧭': 'brujula', '🔑': 'llave',
     '📵': 'movilOff', '📋': 'portapapeles', '☁️': 'nube', '☁': 'nube', '⏳': 'arena', '📴': 'sinRed', '🔒': 'candado',
     '🗂️': 'carpeta', '🗂': 'carpeta', '📁': 'carpeta', '🎲': 'dado', '🤔': 'duda', '😕': 'cara', '💉': 'aire', '🦴': 'hueso',
-    '🧸': 'nino', '♡': '', '❤️': '', '💬': 'burbuja'
+    '🧸': 'nino', '♡': '', '❤️': '', '💬': 'burbuja',
+    '📖': 'libro', '🖍️': 'lapiz', '🖍': 'lapiz', '🎭': 'persona', '🩹': 'cruz', '✨': 'chispa', '💳': 'tarjetas', '💰': 'caja'
   };
   const TONO = { alerta: 'ico--aviso', check: 'ico--ok', xcirculo: 'ico--mal' };
   const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

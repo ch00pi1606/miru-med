@@ -5,7 +5,7 @@
    · Íconos e imágenes: primero la copia guardada.
    La herramienta de construcción reemplaza VERSION en cada publicación.
    ========================================================================= */
-const VERSION = 'miru-2026.12.03-1';
+const VERSION = 'miru-2026.12.14-8';
 const BASICOS = [
   './', './index.html', './manifest.webmanifest',
   'miru.css',
@@ -14,7 +14,7 @@ const BASICOS = [
   'progreso.js', 'almacen.js', 'contenido.js',
   'ui.js', 'preguntas.js', 'pasitos.js',
   'evaluacion.js', 'flashcards.js', 'esquemas.js',
-  'casos.js', 'oral.js', 'laminas.js',
+  'casos.js', 'clinicos.js', 'lectura.js', 'oral.js', 'laminas.js',
   'vistas.js', 'sugerencias.js', 'admin.js', 'proteccion.js', 'app.js',
   'paquete.js',
   'miru-180.png', 'miru-192.png', 'miru-512.png'
@@ -33,9 +33,12 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const url = new URL(r.url);
   if (url.origin !== self.location.origin) return;   // Supabase y enlaces externos: sin caché
-  const estatico = /\.(woff2|png|svg|webp|jpg)$/.test(url.pathname);
+  // Lo que lleva versión en el nombre o en ?v= no cambia: se sirve de la copia
+  // guardada y solo se baja una vez (rápido en celulares y con datos limitados).
+  const estatico = /\.(woff2|png|svg|webp|jpg)$/.test(url.pathname) ||
+    (url.searchParams.has('v') && /\/contenido\/|[\w-]+-(datos|casos-)/.test(url.pathname));
   if (estatico) {
-    e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => { const cp = res.clone(); caches.open(VERSION).then(c => c.put(r, cp)); return res; })));
+    e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(VERSION).then(c => c.put(r, cp)); } return res; })));
     return;
   }
   e.respondWith(fetch(r).then(res => {

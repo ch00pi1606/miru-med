@@ -70,7 +70,7 @@
       const n = F.numero(id);
       if (!n) return '';
       return '<a href="#fuente-' + U.esc(id) + '" class="cita" data-fuente="' + U.esc(id) + '" ' +
-        'title="' + U.esc(F.vancouver(banco[id])) + '">' + n + '</a>';
+        'title="' + U.esc(U.sinNombres(F.vancouver(banco[id]))) + '">' + n + '</a>';
     },
 
     /** Referencia en estilo Vancouver. */
@@ -92,7 +92,7 @@
           return a + f.titulo.replace(/\.$/, '') + (f.url || f.tipo === 'web' ? ' [Internet]' : '') + '. ' + (lugar ? lugar + '; ' : '') + (f.anio || '') +
             (f.consultado ? ' [citado ' + f.consultado + ']' : '') + '.' + (f.url ? ' Disponible en: ' + f.url : '');
         case 'curso':
-          return a + f.titulo.replace(/\.$/, '') + ' [clase]. ' + (f.contenedor ? f.contenedor + '; ' : '') + (f.anio || '') + '.';
+          return U.sinNombres(f.titulo.replace(/\.$/, '')) + ' [clase]. ' + (f.contenedor ? f.contenedor + '; ' : '') + (f.anio || '') + '.';
         default: {
           let loc = (f.anio || '');
           if (f.volumen) loc += ';' + f.volumen + (f.numero ? '(' + f.numero + ')' : '');
@@ -118,8 +118,8 @@
         return '<div class="fuente" id="fuente-' + U.esc(id) + '">' +
           '<div class="fuente__n">' + (numerada ? (i + 1) : '•') + '</div>' +
           '<div class="fuente__c">' +
-          '<div class="fuente__t">' + U.esc(F.vancouver(f)) + ' ' + nivel + '</div>' +
-          (f.nota ? '<div class="fuente__m">' + U.esc(f.nota) + '</div>' : '') +
+          '<div class="fuente__t">' + U.esc(U.sinNombres(F.vancouver(f))) + ' ' + nivel + '</div>' +
+          (f.nota ? '<div class="fuente__m">' + U.esc(U.sinNombres(f.nota)) + '</div>' : '') +
           (enl.length ? '<div class="fuente__l">' + enl.join('') + '</div>' : '') +
           '</div></div>';
       }).join('');
