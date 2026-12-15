@@ -592,7 +592,7 @@
     parar();
     $z = zona;
     const est = MIRU.estacionEcoe(estId);
-    if (!est || !est.casos.length) { zona.innerHTML = '<div class="tj"><p>No encontré esa estación.</p><a class="btn" href="#/ecoe">Volver al modo ECOE</a></div>'; return; }
+    if (!est || !est.casos.length) { zona.innerHTML = '<div class="tj"><p>No encontré esa estación.</p><a class="btn" href="#/ecoe">Volver al ECOE Generalidades</a></div>'; return; }
     modo = modo === 'sim' ? 'sim' : 'ecoe';
     const base = elegirCaso(est, casoId);
     const ultimo = ((P().ecoe(est.id) || []).slice(-1)[0] || {}).caso || '';
@@ -612,7 +612,7 @@
 
   function portada() {
     const ests = MIRU.estacionesEcoe();
-    let h = '<header class="cab-pag"><div class="cab-pag__t"><h1>Modo ECOE</h1><p class="nota">Estaciones de Generalidades con caso al azar. <b>ECOE</b>: 3 minutos para hacer y 2 para las preguntas del evaluador, sin ver las respuestas hasta el final. <b>Simulación</b>: sin reloj y con la respuesta al momento.</p></div></header>';
+    let h = '<header class="cab-pag"><div class="cab-pag__t"><h1>ECOE Generalidades</h1><p class="nota">Estaciones de Generalidades con caso al azar. <b>ECOE</b>: 3 minutos para hacer y 2 para las preguntas del evaluador, sin ver las respuestas hasta el final. <b>Simulación</b>: sin reloj y con la respuesta al momento.</p></div></header>';
     if (!ests.length) return h + '<div class="tj"><p>Las estaciones se abren cuando se carga el contenido del curso.</p></div>';
     const grupos = [];
     ests.forEach(e => { if (grupos.indexOf(e.grupo) < 0) grupos.push(e.grupo); });

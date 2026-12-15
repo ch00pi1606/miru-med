@@ -422,12 +422,16 @@
     };
     const esp = MIRU.modulosDe('especialidades'), gen = MIRU.modulosDe('generalidades');
     const ses = P().sesion();
+    const nEcoe = MIRU.estacionesEcoe ? MIRU.estacionesEcoe().length : 0;
     return '<header class="titulo-grande"><h1>Simulacros</h1><p>Como el examen: reloj único, corrección al final y refuerzo de lo que más fallas.</p></header>' +
       (ses ? '<div class="nota-cinta">Tienes un simulacro en curso: <strong>' + U.esc(E.tituloClave(ses.clave)) + '</strong>. <a href="#/simulacro-en-curso">Continuar</a></div>' : '') +
       '<div class="rejilla">' +
       tarjeta('especialidades', 'Simulacro de Especialidades', '40 preguntas · 40 minutos · 10 por especialidad.', '#/simulacro/especialidades') +
       tarjeta('generalidades', 'Simulacro de Generalidades', '40 preguntas · 40 minutos · repartidas entre las clases que ya tienen preguntas.', '#/simulacro/generalidades') +
-      '</div><h2 class="cinta">Examen semanal de Generalidades</h2><p class="ayuda">50 preguntas · 25 minutos, solo de las clases de esa semana, como el test de los viernes.</p><div class="rejilla">' +
+      '</div>' + (nEcoe ? '<h2 class="cinta">ECOE</h2><div class="rejilla"><div class="tj sim-tj ecoe-tj"><h3>🩺 ECOE Generalidades</h3>' +
+        '<p class="nota">' + nEcoe + ' estaciones como el examen práctico: 3 minutos de práctica y 2 con el evaluador. Cada intento trae un caso distinto.</p>' +
+        '<button class="btn btn--pri" data-ir="#/ecoe" type="button">Abrir ECOE Generalidades</button></div></div>' : '') +
+      '<h2 class="cinta">Examen semanal de Generalidades</h2><p class="ayuda">50 preguntas · 25 minutos, solo de las clases de esa semana, como el test de los viernes.</p><div class="rejilla">' +
       gen.map(m => tarjeta('semanal:' + m.id, 'Examen semanal · ' + m.nombre, 'Clases ' + MIRU.clasesDe(m.id).map(c => c.numero).join(', '), '#/simulacro/semanal/' + m.id)).join('') +
       '</div><h2 class="cinta">Repaso de una rotación o semana</h2><p class="ayuda">10 preguntas · 10 minutos, de un solo módulo.</p><div class="rejilla">' +
       esp.concat(gen).map(m => tarjeta('rotacion:' + m.id, m.nombre, (m.bloque === 'generalidades' ? 'Semana de Generalidades' : 'Especialidad'), '#/simulacro/rotacion/' + m.id)).join('') +

@@ -45,7 +45,7 @@
     const nFall = P().falladas().length;
     h += '<div class="navgrupo"><div class="navgrupo__t">Evaluación y repaso</div>' +
       item('#/simulacros', 'reloj', 'Simulacros', P().sesion() ? '●' : null, ruta.indexOf('#/simulacro') === 0 || ruta.indexOf('#/resultado') === 0) +
-      item('#/ecoe', 'estetoscopio', 'Modo ECOE', null, ruta.indexOf('#/ecoe') === 0) +
+      item('#/ecoe', 'estetoscopio', 'ECOE Generalidades', null, ruta.indexOf('#/ecoe') === 0) +
       item('#/repaso', 'repetir', 'Necesitas repasar', nFall || null, ruta.indexOf('#/repaso') === 0) +
       item('#/flashcards/dificiles/todas', 'tarjetas', 'Flashcards difíciles', null, ruta.indexOf('#/flashcards/dificiles') === 0) +
       '</div><div class="navgrupo"><div class="navgrupo__t">Tú</div>' +
@@ -173,9 +173,9 @@
         return MIRU.evaluacion.resultado(document.getElementById('zonaSim'), p[1], p[2] === 'nuevo');
       }
       case 'ecoe': {
-        if (!p[1]) { migas.push({ t: 'Modo ECOE' }); return pintar(MIRU.ecoe.portada(), migas, ruta); }
+        if (!p[1]) { migas.push({ t: 'ECOE Generalidades' }); return pintar(MIRU.ecoe.portada(), migas, ruta); }
         const est = MIRU.estacionEcoe(p[1]);
-        migas.push({ t: 'Modo ECOE', h: '#/ecoe' }, { t: est ? est.nombre : 'Estación' });
+        migas.push({ t: 'ECOE Generalidades', h: '#/ecoe' }, { t: est ? est.nombre : 'Estación' });
         pintar('<div id="zonaEcoe"></div>', migas, ruta);
         return MIRU.ecoe.iniciar(document.getElementById('zonaEcoe'), p[1], p[2], p[3], p[4]);
       }
