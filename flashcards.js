@@ -52,7 +52,7 @@
           '</div>' +
           '<div class="fc__esc"><div class="fc" data-fc="' + U.esc(c.id) + '">' +
           '<div class="fc__c">' +
-          '<div class="fc__et">' + (c.tema ? U.esc(c.tema) + ' · ' : '') + (c.origen === 'pregunta' ? 'Pregunta que fallaste ' : 'Pregunta ') + et + '</div>' +
+          '<div class="fc__et">' + (c.tema ? U.esc(c.tema) + ' · ' : '') + (c.origen === 'pregunta' ? 'Pregunta que fallaste ' : c.origen === 'corto' ? 'Corto que guardaste ' : 'Pregunta ') + et + '</div>' +
           '<div class="fc__q">' + U.md(c.frente) + '</div>' +
           '<div class="fc__pie">Pulsa la tarjeta para ver la respuesta</div>' +
           '</div>' +
@@ -165,6 +165,13 @@
         reverso: '**' + tx(ok.texto) + '**\n\n' + tx(p.explicacion || ''),
         _ctx: { temaId: p.temaId, moduloId: p.moduloId }
       });
+    });
+    // Cortos guardados (solo en el mazo general, no tienen módulo)
+    if (!moduloId) Object.entries(P.todo().cortos || {}).forEach(([id, c]) => {
+      if (!c || !c.g || !c.f) return;
+      const fid = 'c:' + id, e = est[fid];
+      if (e && e.estado === 'se' && e.ts >= c.ts) return;
+      cartas.push({ id: fid, origen: 'corto', tema: c.tema || 'Cortos', frente: String(c.f), reverso: String(c.r || ''), _ctx: {} });
     });
     return cartas;
   };

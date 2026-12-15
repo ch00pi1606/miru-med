@@ -196,6 +196,7 @@
         migas.push({ t: 'Buscar', h: '#/buscar' }, { t: 'Pregunta' }); pintar(html, migas, ruta); MIRU.preguntas.activar($lienzo); return;
       }
       case 'metas': migas.push({ t: 'Metas' }); pintar(MIRU.metas.vista(), migas, ruta); MIRU.metas.activar($lienzo); return;
+      case 'cortos': { pintar('<div class="cortos-hueco"></div>', [], ruta); return MIRU.cortos.abrir(); }
       case 'guias': {
         if (!p[1]) { migas.push({ t: 'Guías de procedimientos' }); return pintar(MIRU.guias.portada(), migas, ruta); }
         const g = (MIRU.guiasIndice || {})[p[1]];

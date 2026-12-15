@@ -46,6 +46,7 @@
     oral: [],
     ecoe: [],         // { id, estacion, caso, modo, fecha, nota, segundos }
     notas: {},        // notas reales del curso: { valores: { id → 0–20 }, ts }
+    cortos: {},       // corto → { v: visto (ms), g: 1|0 guardado, ts, f, r, tema } (f/r: la tarjeta del mazo)
     diario: {},       // actividad por día local 'AAAA-MM-DD' → { p: preguntas, a: aciertos, f: flashcards }
     ultimaVisita: null
   });
@@ -258,6 +259,14 @@
       r[k].sort((a, b) => (a.fecha || 0) - (b.fecha || 0));
     });
 
+    // Cortos: «visto» se queda con el más reciente; guardar/quitar gana el último cambio.
+    Object.entries(l.cortos || {}).forEach(([id, a]) => {
+      const rc = r.cortos || (r.cortos = {}), b = rc[id];
+      if (!b) { rc[id] = a; return; }
+      const gana = (a.ts || 0) >= (b.ts || 0) ? a : b;
+      rc[id] = Object.assign({}, b, gana, { v: mayor(a.v, b.v) });
+    });
+
     // Actividad diaria: por día, el mayor conteo de cada dispositivo.
     Object.entries(l.diario || {}).forEach(([d, a]) => {
       const b = (r.diario || (r.diario = {}))[d];
@@ -385,6 +394,15 @@
     perfil: k => estado.perfil[k],
     ponerPerfil(k, v) { estado.perfil[k] = v; guardar(); },
     notasCurso: () => estado.notas || (estado.notas = {}),
+    /* --- cortos --- */
+    cortos: () => estado.cortos || (estado.cortos = {}),
+    cortoVisto(id) { const c = P.cortos(); if (!(c[id] && c[id].v)) { c[id] = Object.assign({}, c[id], { v: Date.now() }); guardar(); } },
+    guardarCorto(id, tarjeta) {
+      const c = P.cortos(), ant = c[id] || {};
+      c[id] = tarjeta ? Object.assign({}, ant, { g: 1, ts: Date.now(), f: tarjeta.f, r: tarjeta.r, tema: tarjeta.tema || '' })
+        : Object.assign({}, ant, { g: 0, ts: Date.now(), f: undefined, r: undefined });
+      guardar();
+    },
     diario: () => estado.diario || (estado.diario = {}),
     diaDe,
     ponerNotaCurso(id, v) {
