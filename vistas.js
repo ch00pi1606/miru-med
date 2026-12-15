@@ -142,7 +142,7 @@
 
     return '<header class="titulo-grande"><h1>Mi semestre</h1>' +
       '<p>' + U.esc(MIRU.datos.curso.nombre) + (sem ? ' · semana ' + sem : '') + (per && per.nombre ? ' · ' + U.esc(per.nombre) : '') + '</p></header>' +
-      nov + seguir +
+      nov + seguir + (MIRU.metas ? MIRU.metas.tarjeta() : '') +
       '<div class="cifras" role="list">' +
       '<div role="listitem"><b>' + pct + ' %</b><span>del curso</span></div>' +
       '<div role="listitem"><b>' + pasitos + '</b><span>pasito' + (pasitos === 1 ? '' : 's') + '</span></div>' +
@@ -183,7 +183,8 @@
         fila({ href: '#/flashcards/dificiles/todas', ico: icoFijo('tarjetas', 'amarillo'), t: 'Mazo de errores' }),
         fila({ href: '#/resumenes', ico: icoFijo('chispa', 'lila'), t: 'Súper resúmenes' }),
         fila({ href: '#/buscar', ico: icoFijo('lupa', 'azul'), t: 'Buscar' }),
-        fila({ href: '#/notas', ico: icoFijo('diana', 'verde'), t: 'Mis notas', s: 'Cuánto te falta para aprobar el curso' })
+        fila({ href: '#/notas', ico: icoFijo('diana', 'verde'), t: 'Mis notas', s: 'Cuánto te falta para aprobar el curso' }),
+        fila({ href: '#/metas', ico: icoFijo('chispa', 'amarillo'), t: 'Metas', s: 'Tu meta diaria, tu racha y el recordatorio' })
       ]) +
       grupo('Tú', [
         fila({ href: '#/estadisticas', ico: icoFijo('grafico', 'azul'), t: 'Estadísticas' }),

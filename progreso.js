@@ -46,6 +46,7 @@
     oral: [],
     ecoe: [],         // { id, estacion, caso, modo, fecha, nota, segundos }
     notas: {},        // notas reales del curso: { valores: { id → 0–20 }, ts }
+    diario: {},       // actividad por día local 'AAAA-MM-DD' → { p: preguntas, a: aciertos, f: flashcards }
     ultimaVisita: null
   });
 
@@ -76,6 +77,18 @@
     Object.keys(base).forEach(k => { if (r[k] === undefined) r[k] = base[k]; });
     r.perfil = Object.assign(base.perfil, r.perfil || {});
     return r;
+  }
+
+  /* ------------------------------------------------------ actividad diaria */
+  // Día local (no UTC): una sesión de estudio a las 11 p. m. cuenta para hoy.
+  function diaDe(t) { const d = t ? new Date(t) : new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function anotarDia(suma) {
+    const k = diaDe(), D = estado.diario || (estado.diario = {});
+    const x = D[k] || (D[k] = { p: 0, a: 0, f: 0 });
+    Object.keys(suma).forEach(c => { x[c] = (x[c] || 0) + suma[c]; });
+    // La meta vigente ese día: cambiarla después no reescribe los días pasados.
+    const m = (estado.perfil && estado.perfil.meta) || {};
+    x.mp = m.preguntas != null ? m.preguntas : 30; x.mf = m.flashcards != null ? m.flashcards : 15;
   }
 
   /* -------------------------------------------------------------- perfiles */
@@ -245,6 +258,12 @@
       r[k].sort((a, b) => (a.fecha || 0) - (b.fecha || 0));
     });
 
+    // Actividad diaria: por día, el mayor conteo de cada dispositivo.
+    Object.entries(l.diario || {}).forEach(([d, a]) => {
+      const b = (r.diario || (r.diario = {}))[d];
+      r.diario[d] = b ? Object.assign({}, b, a, { p: Math.max(a.p || 0, b.p || 0), a: Math.max(a.a || 0, b.a || 0), f: Math.max(a.f || 0, b.f || 0) }) : a;
+    });
+
     // Notas del curso: gana la versión editada más tarde.
     if (l.notas && (l.notas.ts || 0) > ((r.notas && r.notas.ts) || 0)) r.notas = l.notas;
 
@@ -366,6 +385,8 @@
     perfil: k => estado.perfil[k],
     ponerPerfil(k, v) { estado.perfil[k] = v; guardar(); },
     notasCurso: () => estado.notas || (estado.notas = {}),
+    diario: () => estado.diario || (estado.diario = {}),
+    diaDe,
     ponerNotaCurso(id, v) {
       const n = estado.notas || (estado.notas = {}); n.valores = n.valores || {};
       if (v == null) delete n.valores[id]; else n.valores[id] = v;
@@ -396,6 +417,7 @@
       r.ultimaRespuesta = respuesta == null ? null : respuesta;
       r.temaId = pregunta.temaId; r.claseId = pregunta.claseId; r.moduloId = pregunta.moduloId;
       if (ctx && ctx.modo) r.ultimoModo = ctx.modo;
+      anotarDia(acerto ? { p: 1, a: 1 } : { p: 1 });
       guardar();
       return r;
     },
@@ -415,6 +437,7 @@
       const f = estado.flashcards[id] || (estado.flashcards[id] = { estado: null, repasos: 0, ts: 0 });
       f.estado = val; f.repasos++; f.ts = Date.now();
       if (ctx) { f.temaId = ctx.temaId; f.moduloId = ctx.moduloId; }
+      anotarDia({ f: 1 });
       guardar();
     },
 

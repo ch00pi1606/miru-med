@@ -1327,3 +1327,29 @@ mark.sub--foco { background: color-mix(in srgb, var(--amarillo-fuerte) 60%, tran
 .notas__err { color: var(--mal); font-size: .8125rem; }
 .notas__pista { color: var(--tinta-suave); font-size: .8125rem; }
 .notas__fuente { margin-top: 18px; }
+
+/* Metas diarias (estilo Fitia) */
+.metas__tarjeta { display: flex; align-items: center; gap: 16px; margin: 0 0 18px; color: inherit; text-decoration: none; }
+.metas__anillos { display: flex; gap: 12px; flex: 0 0 auto; }
+.metas__anillos--g { justify-content: center; gap: 28px; margin: 6px 0 10px; }
+.metas__a { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.metas__a small { font-size: .75rem; line-height: 1.25; color: var(--tinta-suave); }
+.metas__a small b { color: var(--tinta); font-size: 1rem; }
+.metas__anillo { display: inline-block; }
+.metas__txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.metas__txt > b { font-size: 1rem; }
+.metas__txt > span:not(.metas__racha) { color: var(--tinta-suave); font-size: .875rem; }
+.metas__racha { display: inline-flex; align-items: center; gap: 5px; font-size: .8125rem; color: var(--amarillo-texto); font-weight: 500; }
+.metas__racha svg { width: 16px; height: 16px; }
+.metas__racha b { font-size: .9375rem; }
+.metas__estado { text-align: center; font-weight: 600; margin: 4px 0 14px; }
+.cifras--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); box-shadow: none; background: var(--relleno); margin: 0; }
+.metas__semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; margin: 10px 0 6px; }
+.metas__dia { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .75rem; color: var(--tinta-suave); }
+.metas__n { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--tinta); }
+.metas__col { width: 100%; max-width: 30px; height: 90px; background: var(--relleno); border-radius: 6px; display: flex; align-items: flex-end; overflow: hidden; }
+.metas__col > span { display: block; width: 100%; background: var(--azul-fuerte); border-radius: 6px; min-height: 2px; transition: height .5s var(--curva); }
+.metas__dia.on .metas__col > span { background: var(--verde-fuerte); }
+.metas__dia.hoy .metas__d { font-weight: 700; color: var(--tinta); }
+.metas__ok { height: 16px; color: var(--verde-fuerte); }
+.metas__ok svg { width: 16px; height: 16px; }
