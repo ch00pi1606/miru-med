@@ -52,7 +52,7 @@
           '</div>' +
           '<div class="fc__esc"><div class="fc" data-fc="' + U.esc(c.id) + '">' +
           '<div class="fc__c">' +
-          '<div class="fc__et">' + (c.tema ? U.esc(c.tema) + ' · ' : '') + 'Pregunta ' + et + '</div>' +
+          '<div class="fc__et">' + (c.tema ? U.esc(c.tema) + ' · ' : '') + (c.origen === 'pregunta' ? 'Pregunta que fallaste ' : 'Pregunta ') + et + '</div>' +
           '<div class="fc__q">' + U.md(c.frente) + '</div>' +
           '<div class="fc__pie">Pulsa la tarjeta para ver la respuesta</div>' +
           '</div>' +
@@ -130,6 +130,43 @@
 
       pintar();
     }
+  };
+
+  /* -------------------------------------------------------------------
+     MAZO DE ERRORES: las flashcards marcadas «No lo sé» o «Lo dudo» de
+     todos los temas, más las preguntas cuyo último intento fue fallido,
+     convertidas en tarjeta (frente: la pregunta; reverso: la correcta y
+     su explicación). Una pregunta sale del mazo si la marcas «Lo sé»
+     después de fallarla, o si la vuelves a responder bien.
+     ------------------------------------------------------------------- */
+  CIRUGIA.flashcards.mazoErrores = function (moduloId) {
+    const P = CIRUGIA.progreso, est = P.todo().flashcards || {};
+    const cartas = [];
+    CIRUGIA.datos.clases.forEach(c => {
+      if (moduloId && c.modulo !== moduloId) return;
+      (c.temas || []).forEach(t => (t.flashcards || []).forEach(f => {
+        const e = est[f.id];
+        if (e && (e.estado === 'nose' || e.estado === 'dudo')) cartas.push(Object.assign({}, f, { tema: f.tema || t.nombre, _ctx: { temaId: t.id, moduloId: c.modulo } }));
+      }));
+    });
+    P.falladas(moduloId).forEach(r => {
+      const p = CIRUGIA.pregunta(r.id);
+      if (!p) return;
+      const fid = 'q:' + p.id, e = est[fid];
+      if (e && e.estado === 'se' && e.ts >= r.ultima) return;
+      const ok = (p.alternativas || []).find(a => a.id === p.correcta);
+      if (!ok) return;
+      const tx = s => String(s || '');   // U.md y U.parrafos ya escapan al pintar
+      const tr = CIRUGIA.temaPorId(p.temaId);
+      cartas.push({
+        id: fid, origen: 'pregunta',
+        tema: tr ? tr.tema.nombre : '',
+        frente: tx(p.enunciado || ''),
+        reverso: '**' + tx(ok.texto) + '**\n\n' + tx(p.explicacion || ''),
+        _ctx: { temaId: p.temaId, moduloId: p.moduloId }
+      });
+    });
+    return cartas;
   };
 
 })(window);

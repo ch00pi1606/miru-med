@@ -129,13 +129,13 @@
     const gen = MIRU.modulosDe('generalidades');
     const esp = MIRU.modulosDe('especialidades');
     const fall = P().falladas().length;
-    const dificiles = Object.values(P().todo().flashcards).filter(f => f.estado === 'nose' || f.estado === 'dudo').length;
+    const dificiles = MIRU.flashcards.mazoErrores().length;
     const E = MIRU.evaluacion;
     const ultima = clave => { const h = P().simulacros(clave); return h.length ? U.num(h[h.length - 1].nota) : ''; };
     const histEsp = P().simulacros('especialidades');
 
-    const evaluar = [fila({ href: '#/simulacro/especialidades', ico: icoFijo('reloj'), t: 'Simulacro de Especialidades', s: '40 preguntas · 40 min', v: ultima('especialidades') })];
-    if (E.disponible('generalidades')) evaluar.push(fila({ href: '#/simulacro/generalidades', ico: icoFijo('reloj', 'lila'), t: 'Simulacro de Generalidades', s: '40 preguntas · 40 min', v: ultima('generalidades') }));
+    const evaluar = [fila({ href: '#/simulacro/especialidades', ico: icoFijo('reloj'), t: 'Simulacro de Especialidades', s: '40 preguntas · ' + E.TIPOS.especialidades.minutos + ' min', v: ultima('especialidades') })];
+    if (E.disponible('generalidades')) evaluar.push(fila({ href: '#/simulacro/generalidades', ico: icoFijo('reloj', 'lila'), t: 'Simulacro de Generalidades', s: E.TIPOS.generalidades.total + ' preguntas · ' + E.TIPOS.generalidades.minutos + ' min', v: ultima('generalidades') }));
     const mSem = sem && gen[sem - 1];
     if (mSem && E.disponible('semanal:' + mSem.id)) evaluar.push(fila({ href: '#/simulacro/semanal/' + mSem.id, ico: icoFijo('reloj', 'lila'), t: 'Examen semanal · ' + mSem.nombre, s: '50 preguntas · 25 min', v: ultima('semanal:' + mSem.id) }));
     evaluar.push(fila({ href: '#/simulacros', ico: icoFijo('cuadricula', 'pizarra'), t: 'Todos los simulacros', s: 'Exámenes semanales y repasos de 10 preguntas' }));
@@ -156,7 +156,9 @@
       (histEsp.length ? '<div class="tarjeta tarjeta--grafico"><h2>Tus simulacros de Especialidades</h2>' + E.grafico(histEsp) + '</div>' : '') +
       grupo('Para hoy', [
         fila({ href: '#/repaso', ico: icoFijo('repetir', 'rosa'), t: 'Necesitas repasar', s: fall ? 'Preguntas cuyo último intento fue incorrecto' : 'No tienes preguntas falladas pendientes', v: fall ? '<span class="insignia">' + fall + '</span>' : '' }),
-        fila({ href: '#/flashcards/dificiles/todas', ico: icoFijo('tarjetas', 'amarillo'), t: 'Flashcards difíciles', s: dificiles ? 'Las que marcaste «No lo sé» o «Lo dudo»' : 'Sin flashcards difíciles por ahora', v: dificiles || '' })
+        fila({ href: '#/flashcards/dificiles/todas', ico: icoFijo('tarjetas', 'amarillo'), t: 'Mazo de errores', s: dificiles ? 'Tus flashcards difíciles y las preguntas que fallaste, en tarjetas' : 'Sin errores pendientes por ahora', v: dificiles || '' }),
+        fila({ href: '#/resumenes', ico: icoFijo('chispa', 'lila'), t: 'Súper resúmenes', s: 'Lo esencial de cada tema, para leer rápido' }),
+        fila({ href: '#/buscar', ico: icoFijo('lupa', 'azul'), t: 'Buscar', s: 'Encuentra un tema, un dato o una estación ECOE' })
       ]) +
       grupo('', [fila({ href: '#/sugerir', ico: icoFijo('burbuja', 'verde'), t: 'Sugerir una mejora', s: '¿Qué cambiarías de miru? Cuéntaselo a la administradora' })], { pie: textoGuardado() });
   };
@@ -178,7 +180,9 @@
       grupo('Evaluación y repaso', [
         fila({ href: '#/simulacros', ico: icoFijo('reloj'), t: 'Simulacros', s: 'Especialidades, Generalidades y repasos cortos' }),
         fila({ href: '#/repaso', ico: icoFijo('repetir', 'rosa'), t: 'Necesitas repasar', v: fall ? '<span class="insignia">' + fall + '</span>' : '' }),
-        fila({ href: '#/flashcards/dificiles/todas', ico: icoFijo('tarjetas', 'amarillo'), t: 'Flashcards difíciles' })
+        fila({ href: '#/flashcards/dificiles/todas', ico: icoFijo('tarjetas', 'amarillo'), t: 'Mazo de errores' }),
+        fila({ href: '#/resumenes', ico: icoFijo('chispa', 'lila'), t: 'Súper resúmenes' }),
+        fila({ href: '#/buscar', ico: icoFijo('lupa', 'azul'), t: 'Buscar' })
       ]) +
       grupo('Tú', [
         fila({ href: '#/estadisticas', ico: icoFijo('grafico', 'azul'), t: 'Estadísticas' }),
@@ -214,6 +218,7 @@
       (!esEsp && MIRU.evaluacion.disponible('semanal:' + m.id) ? '<button class="btn" data-ir="#/simulacro/semanal/' + m.id + '" type="button">📝 Examen semanal (50 · 25 min)</button>' : '') +
       (nSim >= 5 ? '<button class="btn" data-ir="#/simulacro/rotacion/' + m.id + '" type="button">⏱ ' + (esEsp ? 'Repaso de la rotación' : 'Repaso de la semana') + ' (10 · 10 min)</button>' : '') +
       '<button class="btn" data-ir="#/repaso/' + m.id + '" type="button">🔁 Errores</button>' +
+      (MIRU.temasDe(m.id).some(x => MIRU.estudio.conResumen(x.tema)) ? '<button class="btn" data-ir="#/resumenes/' + m.id + '" type="button">⚡ Súper resumen</button>' : '') +
       (m.oral ? '<button class="btn" data-ir="#/oral/' + m.id + '" type="button">🎤 Simulacro oral</button>' : '') +
       '</div></header>' +
       (m.nota ? '<div class="nota-cinta">' + U.md(m.nota) + '</div>' : '') +

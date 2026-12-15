@@ -51,7 +51,9 @@
       item('#/ecoe', 'estetoscopio', 'ECOE Generalidades', null, ruta.indexOf('#/ecoe') === 0 && !ecoeEsp) +
       (hayEcoeEsp ? item('#/ecoe/especialidades', 'estetoscopio', 'ECOE Especialidades', null, ecoeEsp) : '') +
       item('#/repaso', 'repetir', 'Necesitas repasar', nFall || null, ruta.indexOf('#/repaso') === 0) +
-      item('#/flashcards/dificiles/todas', 'tarjetas', 'Flashcards difíciles', null, ruta.indexOf('#/flashcards/dificiles') === 0) +
+      item('#/flashcards/dificiles/todas', 'tarjetas', 'Mazo de errores', null, ruta.indexOf('#/flashcards/dificiles') === 0) +
+      item('#/resumenes', 'chispa', 'Súper resúmenes', null, ruta.indexOf('#/resumenes') === 0) +
+      item('#/buscar', 'lupa', 'Buscar', null, ruta.indexOf('#/buscar') === 0) +
       '</div><div class="navgrupo"><div class="navgrupo__t">Tú</div>' +
       item('#/estadisticas', 'grafico', 'Estadísticas', null, ruta.indexOf('#/estadisticas') === 0) +
       item('#/perfil', 'persona', 'Mi perfil', null, ruta.indexOf('#/perfil') === 0) +
@@ -185,6 +187,12 @@
         return MIRU.ecoe.iniciar(document.getElementById('zonaEcoe'), p[1], p[2], p[3], p[4]);
       }
       case 'repaso': migas.push({ t: 'Necesitas repasar' }); return pintar(V.repaso(p[1]), migas, ruta);
+      case 'buscar': migas.push({ t: 'Buscar' }); pintar(MIRU.estudio.vistaBuscar(), migas, ruta); MIRU.estudio.activarBuscar($lienzo); return;
+      case 'resumenes': {
+        if (!p[1]) { migas.push({ t: 'Súper resúmenes' }); return pintar(MIRU.estudio.vistaIndice(), migas, ruta); }
+        const html = MIRU.estudio.vistaModulo(p[1]); if (!html) return pintar(V.noEncontrado(), migas, ruta);
+        migas.push({ t: 'Súper resúmenes', h: '#/resumenes' }, { t: MIRU.modulo(p[1]).nombre }); return pintar(html, migas, ruta);
+      }
       case 'oral': return vistaOral(p[1], migas);
       case 'estadisticas': migas.push({ t: 'Estadísticas' }); return pintar(V.estadisticas(), migas, ruta);
       case 'perfil': migas.push({ t: 'Mi perfil' }); pintar(V.perfil(), migas, ruta); V.pintarRespaldos($lienzo); return;
@@ -309,14 +317,13 @@
       cartas = (c.temas || []).flatMap(t => conCtx(t, c)); titulo = c.nombre; ctx = { moduloId: c.modulo };
       migas.push({ t: MIRU.modulo(c.modulo).nombre, h: '#/modulo/' + c.modulo });
     } else {
-      const est = P().todo().flashcards;
-      MIRU.datos.clases.forEach(c => (c.temas || []).forEach(t => conCtx(t, c).forEach(f => { const e = est[f.id]; if (e && (e.estado === 'nose' || e.estado === 'dudo')) cartas.push(f); })));
-      titulo = 'Las que marcaste como «No lo sé» o «Lo dudo»';
+      cartas = MIRU.flashcards.mazoErrores();
+      titulo = 'Las flashcards que marcaste «No lo sé» o «Lo dudo» y las preguntas que fallaste. Marca «Lo sé» para sacarlas del mazo.';
     }
     migas.push({ t: 'Flashcards' });
-    pintar('<header class="titulo-grande"><h1>Flashcards</h1><p>' + U.esc(titulo) + '</p></header><div id="zonaFC"></div>', migas);
+    pintar('<header class="titulo-grande"><h1>' + (ambito === 'dificiles' ? 'Mazo de errores' : 'Flashcards') + '</h1><p>' + U.esc(titulo) + '</p></header><div id="zonaFC"></div>', migas);
     const z = document.getElementById('zonaFC');
-    if (!cartas.length) { z.innerHTML = MIRU.ui.vacio('tarjetas', ambito === 'dificiles' ? 'No tienes flashcards difíciles' : 'Aún no hay flashcards aquí', ''); return; }
+    if (!cartas.length) { z.innerHTML = MIRU.ui.vacio('tarjetas', ambito === 'dificiles' ? 'Tu mazo de errores está vacío' : 'Aún no hay flashcards aquí', ambito === 'dificiles' ? 'Aquí llegan las flashcards que marques «No lo sé» o «Lo dudo» y las preguntas que falles.' : ''); return; }
     MIRU.flashcards.montar(z, cartas, ctx);
     $lienzo._limpiar = () => { if (z._limpiar) z._limpiar(); };
   }
@@ -459,6 +466,7 @@
     if (!hayPerfil && P().perfilActivo()) { hayPerfil = true; MIRU.ui.tema.aplicar(); }
 
     document.querySelector('[data-acc="tema"]').addEventListener('click', () => MIRU.ui.tema.alternar());
+    const bb = document.getElementById('btnBuscar'); if (bb) bb.innerHTML = MIRU.icono('lupa');
     // Barra inferior: cada pestaña empieza su propio historial
     U.on(document.getElementById('tabbar'), 'click', '[data-tab]', function (e, a) {
       cambioDeTab = true;
