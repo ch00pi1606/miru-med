@@ -41,6 +41,16 @@
   const S = (vb, cuerpo, et) => '<svg class="ecoe-fig" viewBox="' + vb + '" role="img" aria-label="' + U.esc(et) + '">' + cuerpo + '</svg>';
   const ECO_FONDO = '<rect width="320" height="220" rx="10" fill="#0b0b0d"/><path d="M160 14 L18 206 L302 206 Z" fill="#1d1d22"/>';
   const ruido = (n, sem) => { let h = '', x = sem || 7; for (let i = 0; i < n; i++) { x = (x * 9301 + 49297) % 233280; const a = x / 233280; x = (x * 9301 + 49297) % 233280; const b = x / 233280; const cy = 40 + b * 160, ancho = (cy - 14) * 0.74; h += '<circle cx="' + (160 + (a - .5) * 2 * ancho).toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (0.6 + a * 1.2).toFixed(1) + '" fill="#5a5a63" opacity=".55"/>'; } return h; };
+  const INS = (cuerpo, et) => S('0 0 320 160', '<rect width="320" height="160" rx="10" fill="#f4f6f9"/>' + cuerpo, et);
+  // Mango con anillos de un instrumento de anillas (pinzas y tijeras); cremallera opcional.
+  const anillos = (cremallera, largo) => {
+    const L = largo || 150;
+    return '<circle cx="34" cy="56" r="16" fill="none" stroke="#5b6472" stroke-width="5"/><circle cx="34" cy="104" r="16" fill="none" stroke="#5b6472" stroke-width="5"/>' +
+      '<path d="M48 62 L' + (46 + L) + ' 77 M48 98 L' + (46 + L) + ' 83" stroke="#5b6472" stroke-width="6" stroke-linecap="round"/>' +
+      '<circle cx="' + (46 + L) + '" cy="80" r="7" fill="#b9c0ca" stroke="#5b6472" stroke-width="2"/>' +
+      (cremallera ? '<path d="M56 70 l6 -3 l2 5 l6 -3 l2 5 l6 -3 M56 90 l6 3 l2 -5 l6 3 l2 -5 l6 3" fill="none" stroke="#5b6472" stroke-width="2"/>' : '');
+  };
+  const mandibulas = (a, b) => '<path d="' + a + '" fill="#d9dee5" stroke="#5b6472" stroke-width="2"/>';
   const FIG = {
     'eco-vesicula': () => S('0 0 320 220', ECO_FONDO + ruido(140, 3) +
       '<ellipse cx="160" cy="120" rx="78" ry="40" fill="none" stroke="#c9c9cf" stroke-width="9"/>' +
@@ -91,6 +101,63 @@
       '<circle cx="168" cy="132" r="13" fill="#f4f4f6"/><circle cx="172" cy="104" r="8" fill="#151517"/><circle cx="172" cy="104" r="8" fill="none" stroke="#f4f4f6" stroke-width="2"/>' +
       '<circle cx="138" cy="132" r="11" fill="#9a9aa1"/>' +
       [[90, 80], [230, 84], [110, 60], [210, 60]].map(c => '<ellipse cx="' + c[0] + '" cy="' + c[1] + '" rx="24" ry="14" fill="#6e6e75"/>').join(''), 'Angiotomografía de abdomen, corte axial'),
+    'eco-fast-neg': () => S('0 0 320 220', ECO_FONDO + ruido(160, 19) +
+      '<path d="M70 70 Q150 40 230 80 Q250 120 210 150 Q150 175 90 150 Q55 115 70 70 Z" fill="#6b6b73"/>' +
+      '<path d="M96 158 Q170 186 250 150 Q275 175 245 196 Q170 214 92 192 Z" fill="#46464e"/>' +
+      '<path d="M92 154 Q170 182 248 147" stroke="#9a9aa1" stroke-width="3" fill="none"/>' +
+      '<text x="20" y="26" fill="#e8e8ea" font-size="12" font-family="sans-serif">CSD · hígado / riñón</text>', 'Ecografía FAST, cuadrante superior derecho'),
+    'eco-ectopico': () => S('0 0 320 220', ECO_FONDO + ruido(150, 23) +
+      '<ellipse cx="140" cy="100" rx="58" ry="36" fill="#5d5d65"/><path d="M95 100 Q140 92 185 100" stroke="#b9b9c0" stroke-width="3" fill="none"/>' +
+      '<circle cx="232" cy="96" r="16" fill="#7a7a82"/><circle cx="232" cy="96" r="7" fill="#0b0b0d"/>' +
+      '<path d="M70 150 Q160 200 250 150 Q262 176 236 194 Q160 214 84 194 Q58 176 70 150 Z" fill="#000"/>' +
+      '<text x="20" y="26" fill="#e8e8ea" font-size="12" font-family="sans-serif">Pelvis · útero / anexo derecho</text>', 'Ecografía pélvica'),
+    'eco-hidronefrosis': () => S('0 0 320 220', ECO_FONDO + ruido(150, 29) +
+      '<ellipse cx="160" cy="118" rx="96" ry="54" fill="#5d5d65"/><ellipse cx="160" cy="118" rx="76" ry="38" fill="#8d8d94"/>' +
+      '<path d="M120 118 Q140 92 162 104 Q186 90 200 112 Q190 140 160 132 Q134 146 120 118 Z" fill="#050506"/>' +
+      '<path d="M118 112 L96 98 M124 128 L100 142 M198 108 L222 96 M196 128 L222 142" stroke="#050506" stroke-width="9" stroke-linecap="round"/>' +
+      '<text x="20" y="26" fill="#e8e8ea" font-size="12" font-family="sans-serif">Riñón derecho, corte longitudinal</text>', 'Ecografía renal'),
+    'eco-coledoco': () => S('0 0 320 220', ECO_FONDO + ruido(140, 31) +
+      '<path d="M60 70 Q140 60 200 100 Q240 130 280 180" stroke="#050506" stroke-width="22" fill="none" stroke-linecap="round"/>' +
+      '<path d="M60 70 Q140 60 200 100 Q240 130 280 180" stroke="#9a9aa1" stroke-width="2" fill="none" transform="translate(0 -12)"/>' +
+      '<circle cx="246" cy="142" r="9" fill="#f2f2f2"/><path d="M240 151 L252 151 L262 206 L232 206 Z" fill="#050506"/>' +
+      '<text x="20" y="200" fill="#e8e8ea" font-size="12" font-family="sans-serif">Vía biliar principal: 12 mm</text>', 'Ecografía de la vía biliar'),
+    'eco-litiasis': () => S('0 0 320 220', ECO_FONDO + ruido(140, 37) +
+      '<ellipse cx="160" cy="120" rx="76" ry="38" fill="none" stroke="#c9c9cf" stroke-width="3"/><ellipse cx="160" cy="120" rx="73" ry="35" fill="#09090b"/>' +
+      '<circle cx="196" cy="140" r="8" fill="#f2f2f2"/><circle cx="214" cy="136" r="7" fill="#f2f2f2"/><path d="M188 148 L222 143 L232 206 L180 206 Z" fill="#050506"/>', 'Ecografía de la vesícula'),
+    'ekg-sinusal': () => {
+      let x = 6, d = 'M0 60';
+      for (let k = 0; k < 7; k++) { d += ' L' + (x + 8) + ' 60 Q' + (x + 12) + ' 52 ' + (x + 16) + ' 60 L' + (x + 22) + ' 60 L' + (x + 24) + ' 64 L' + (x + 27) + ' 18 L' + (x + 30) + ' 72 L' + (x + 33) + ' 60 L' + (x + 40) + ' 60 Q' + (x + 46) + ' 48 ' + (x + 52) + ' 60'; x += 50; }
+      return S('0 0 360 100', '<rect width="360" height="100" rx="8" fill="#fff6f6"/>' +
+        rango(37).map(i => '<line x1="' + i * 10 + '" y1="0" x2="' + i * 10 + '" y2="100" stroke="#f3c4c4" stroke-width="' + (i % 5 ? .5 : 1) + '"/>').join('') +
+        rango(11).map(i => '<line x1="0" y1="' + i * 10 + '" x2="360" y2="' + i * 10 + '" stroke="#f3c4c4" stroke-width="' + (i % 5 ? .5 : 1) + '"/>').join('') +
+        '<path d="' + d + '" fill="none" stroke="#1b1b1f" stroke-width="1.6"/><text x="6" y="94" font-size="10" font-family="sans-serif" fill="#1b1b1f">DII</text>', 'Electrocardiograma, derivación DII');
+    },
+    'rx-neumoperitoneo': () => S('0 0 320 240', '<rect width="320" height="240" rx="10" fill="#0d0d0f"/>' +
+      '<path d="M40 30 Q160 0 280 30 L292 228 L28 228 Z" fill="#2c2c31"/>' +
+      '<path d="M60 40 Q110 30 150 46 L150 140 Q100 150 56 140 Z" fill="#141416"/><path d="M170 46 Q210 30 260 40 L264 140 Q220 150 170 140 Z" fill="#141416"/>' +
+      '<path d="M44 160 Q100 140 150 150 L150 228 L36 228 Z" fill="#7a7a81"/>' +
+      '<path d="M48 158 Q100 136 150 147" stroke="#000" stroke-width="7" fill="none"/>' +
+      '<path d="M170 156 Q220 146 276 160 L286 228 L170 228 Z" fill="#4a4a50"/>' +
+      '<path d="M160 20 L166 228" stroke="#c9c9cf" stroke-width="7"/><text x="14" y="232" fill="#e8e8ea" font-size="11" font-family="sans-serif">D · de pie</text>', 'Radiografía de tórax de pie'),
+    'tac-pancreatitis': () => S('0 0 320 220', '<rect width="320" height="220" rx="10" fill="#0d0d0f"/>' +
+      '<ellipse cx="160" cy="120" rx="140" ry="92" fill="#3c3c42"/><circle cx="160" cy="176" r="26" fill="#d7d7dc"/><circle cx="168" cy="140" r="12" fill="#f4f4f6"/>' +
+      '<path d="M90 112 Q140 86 200 98 Q240 104 250 118 Q236 132 196 124 Q140 118 96 128 Z" fill="#7d7d84"/>' +
+      '<path d="M86 104 Q140 72 208 86 Q252 96 262 122 Q240 144 196 136 Q140 132 90 142 Q70 124 86 104 Z" fill="none" stroke="#5d5d64" stroke-width="10" opacity=".8"/>' +
+      '<ellipse cx="240" cy="70" rx="24" ry="14" fill="#6e6e75"/><ellipse cx="86" cy="72" rx="34" ry="22" fill="#77777e"/>', 'Tomografía de abdomen con contraste, corte axial'),
+    /* Instrumental: dibujos de referencia, no fotos. */
+    'ins-portaagujas': () => INS(anillos(true) + mandibulas('M196 74 L268 76 Q276 80 268 84 L196 86', 'M196 74 L268 76 Q276 80 268 84 L196 86') +
+      '<path d="M214 77 L264 78 M214 83 L264 82" stroke="#8a929e" stroke-width="1.2"/>', 'Instrumento A'),
+    'ins-mosquito': () => INS(anillos(true) + '<path d="M196 76 Q250 74 286 60 Q290 62 288 66 Q252 84 196 84 Z" fill="#d9dee5" stroke="#5b6472" stroke-width="2"/>', 'Instrumento B'),
+    'ins-allis': () => INS(anillos(true) + '<path d="M196 75 L262 66 Q284 62 290 70 L282 74 L276 70 L270 74 L264 70 L262 72 L196 80 Z M196 85 L262 94 Q284 98 290 90 L282 86 L276 90 L270 86 L264 90 L262 88 L196 80 Z" fill="#d9dee5" stroke="#5b6472" stroke-width="2" stroke-linejoin="round"/>', 'Instrumento C'),
+    'ins-mayo-recta': () => INS(anillos(false) + '<path d="M196 72 L292 76 Q296 80 292 82 L196 80 Z" fill="#e6eaef" stroke="#5b6472" stroke-width="2"/><path d="M196 80 L292 82 Q294 86 290 88 L196 90 Z" fill="#cfd5dd" stroke="#5b6472" stroke-width="2"/>', 'Instrumento D'),
+    'ins-metzenbaum': () => INS(anillos(false, 196) + '<path d="M242 78 L276 77 Q296 75 304 70 Q304 75 300 79 L242 81 Z" fill="#e6eaef" stroke="#5b6472" stroke-width="1.5"/><path d="M242 81 L300 79 Q300 83 294 84 L242 84 Z" fill="#cfd5dd" stroke="#5b6472" stroke-width="1.5"/>', 'Instrumento E'),
+    'ins-pinza-dientes': () => INS('<path d="M24 76 Q24 70 34 70 L276 72 L278 78 L40 80 Z" fill="#d9dee5" stroke="#5b6472" stroke-width="2"/><path d="M24 84 Q24 90 34 90 L276 88 L278 82 L40 80 Z" fill="#cfd5dd" stroke="#5b6472" stroke-width="2"/>' +
+      '<path d="M70 72 L70 88 M80 72 L80 88 M90 72 L90 88 M100 72 L100 88" stroke="#8a929e" stroke-width="1.5"/>' +
+      '<circle cx="262" cy="128" r="22" fill="#fff" stroke="#5b6472" stroke-width="1.5"/><path d="M244 122 L280 122 M246 134 L278 134 M258 122 L262 130 L266 122 M254 134 L258 126 L262 134 L266 126 L270 134" fill="none" stroke="#5b6472" stroke-width="2"/><path d="M276 80 L252 108" stroke="#5b6472" stroke-width="1" stroke-dasharray="3 3"/>', 'Instrumento F'),
+    'ins-bisturi': () => INS('<rect x="24" y="72" width="190" height="16" rx="4" fill="#d9dee5" stroke="#5b6472" stroke-width="2"/>' +
+      '<path d="M60 76 L60 84 M70 76 L70 84 M80 76 L80 84 M90 76 L90 84 M100 76 L100 84" stroke="#8a929e" stroke-width="1.5"/>' +
+      '<path d="M214 74 L232 74 L232 86 L214 86 Z" fill="#b9c0ca" stroke="#5b6472" stroke-width="2"/>' +
+      '<path d="M232 74 L262 72 Q286 74 290 84 Q272 90 232 86 Z" fill="#eef1f5" stroke="#5b6472" stroke-width="2"/>', 'Instrumento G'),
     cuerpo: zonas => {
       const Z = {
         cabeza: '<circle cx="80" cy="30" r="20"/>',
@@ -105,26 +172,123 @@
       return S('0 0 160 250', base + q, 'Esquema de la superficie quemada, vista anterior');
     }
   };
+  /* Dónde ver una imagen real del hallazgo. Solo se muestra después de
+     responder (si saliera antes, el pie de la figura daría la respuesta). */
+  const verImagen = it => {
+    const im = it.imagen && run && run.est.imagenes && run.est.imagenes[it.imagen];
+    let h = '';
+    if (im) h += '<figure class="ecoe-real"><img src="' + U.esc(im.src) + '" alt="' + U.esc(im.pie) + '" loading="lazy"><figcaption>' + U.esc(im.pie) + '<br><small>Fuente: ' + U.esc(im.fuente) + '</small></figcaption></figure>';
+    if (it.ref) h += '<p class="ecoe-ref">📖 ' + md(it.ref).replace(/^<p>|<\/p>$/g, '') + '</p>';
+    return h;
+  };
+
   function figura(f) {
     if (!f) return '';
     if (typeof f === 'object' && f.cuerpo) return '<div class="ecoe-figura">' + FIG.cuerpo(f.cuerpo) + '</div>';
     return FIG[f] ? '<div class="ecoe-figura">' + FIG[f]() + '</div>' : '';
   }
 
+  /* ------------------------------------------------- casos al azar
+     Un caso puede ser una plantilla:
+       vars:      { edad: { de: 18, a: 30, paso: 1 }, lugar: [ {...}, {...} ] }
+                  (rango numérico o lista de la que se elige un valor)
+       variantes: [ { id, peso, vars, consigna, titulo, perlas,
+                      items:  { idItem: { campo: valor } },   ← reemplaza campos
+                      res:    { idOpcion: resultado },         ← en «investigar»
+                      clave:  { idOpcion: n }, inutil: { idOpcion: true },
+                      quitar: [idOpcion o idItem] } ]
+     Los textos llevan {{expresión}}: variables, + - * / y paréntesis.
+     «ok» puede ser el texto de la alternativa en vez de su número. */
+  const azar = n => Math.floor(Math.random() * n);
+  function valorDe(d) {
+    if (Array.isArray(d)) return d[azar(d.length)];
+    if (d && typeof d === 'object' && typeof d.de === 'number') { const paso = d.paso || 1; return d.de + paso * azar(Math.floor((d.a - d.de) / paso) + 1); }
+    return d;
+  }
+  function calcular(expr, V) {
+    const tk = String(expr).match(/\d+(?:\.\d+)?|[A-Za-z_][\w.]*|[-+*/()]/g) || [];
+    let i = 0;
+    const prim = () => {
+      const t = tk[i++];
+      if (t === '(') { const v = suma(); i++; return v; }
+      if (t === '-') return -prim();
+      if (/^\d/.test(t)) return parseFloat(t);
+      const v = t.split('.').reduce((o, k) => o == null ? o : o[k], V);
+      if (v === undefined) throw new Error('Variable desconocida: ' + t);
+      return v;
+    };
+    const prod = () => { let v = prim(); while (tk[i] === '*' || tk[i] === '/') { const op = tk[i++], w = prim(); v = op === '*' ? v * w : v / w; } return v; };
+    const suma = () => { let v = prod(); while (tk[i] === '+' || tk[i] === '-') { const op = tk[i++], w = prod(); v = op === '+' ? v + w : v - w; } return v; };
+    return suma();
+  }
+  function formatoNum(n) {
+    if (typeof n !== 'number') return String(n);
+    if (Math.abs(n) >= 100 || Number.isInteger(n)) { n = Math.round(n); return Math.abs(n) >= 10000 ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : String(n); }
+    return String(Math.round(n * 10) / 10).replace('.', ',');
+  }
+  const interpolar = (o, V) => {
+    if (typeof o === 'string') {
+      const solo = o.match(/^\{\{([^}]+)\}\}$/);
+      if (solo) { const v = calcular(solo[1], V); if (v && typeof v === 'object') return v; }
+      return o.replace(/\{\{([^}]+)\}\}/g, (m, e) => formatoNum(calcular(e, V)));
+    }
+    if (Array.isArray(o)) return o.map(x => interpolar(x, V));
+    if (o && typeof o === 'object') { const r = {}; Object.keys(o).forEach(k => { r[k] = interpolar(o[k], V); }); return r; }
+    return o;
+  };
+  function instanciar(caso, varId) {
+    const vs = caso.variantes || [];
+    let v = null;
+    if (vs.length) {
+      v = varId ? vs.find(x => x.id === varId) : null;
+      if (!v) { const tot = vs.reduce((a, x) => a + (x.peso || 1), 0); let r = Math.random() * tot; v = vs.find(x => (r -= (x.peso || 1)) < 0) || vs[0]; }
+    }
+    const defs = Object.assign({}, caso.vars || {}, (v && v.vars) || {});
+    const V = {};
+    Object.keys(defs).forEach(k => { V[k] = valorDe(defs[k]); });
+    const c = JSON.parse(JSON.stringify(caso));
+    delete c.variantes; delete c.vars;
+    c.variante = v ? v.id : null;
+    if (v) {
+      ['consigna', 'titulo', 'perlas'].forEach(k => { if (v[k]) c[k] = v[k]; });
+      const quitar = v.quitar || [];
+      ['practica', 'evaluador'].forEach(f => {
+        c[f] = (c[f] || []).filter(it => quitar.indexOf(it.id) < 0).map(it => {
+          const x = Object.assign({}, it, (v.items || {})[it.id] || {});
+          if (x.tipo === 'investigar') x.opciones = x.opciones.filter(o => quitar.indexOf(o.id) < 0).map(o => {
+            const y = Object.assign({}, o);
+            if (v.res && o.id in v.res) y.res = v.res[o.id];
+            if (v.clave && o.id in v.clave) y.clave = v.clave[o.id];
+            if (v.inutil && o.id in v.inutil) y.inutil = v.inutil[o.id];
+            return y;
+          });
+          return x;
+        });
+      });
+    }
+    const out = interpolar(c, V);
+    out.practica.concat(out.evaluador).forEach(it => {
+      if (it.tipo === 'elegir' && typeof it.ok === 'string') it.ok = it.op.indexOf(it.ok);
+      if (it.tipo === 'multi') it.ok = it.ok.map(k => typeof k === 'string' ? it.op.indexOf(k) : k);
+    });
+    return out;
+  }
+
   /* --------------------------------------------------- preparar el caso */
   function prepararItem(it, fase) {
     const x = Object.assign({ fase }, it);
+    if (it.tipo === 'emparejar' && it.elegir && it.elegir < it.pares.length) x.pares = barajar(it.pares).slice(0, it.elegir);
     if (it.tipo === 'elegir' || it.tipo === 'multi') x.orden = barajar(rango(it.op.length));
     if (it.tipo === 'ordenar') x.banco = barajar(it.pasos.concat(it.dis || []));
-    if (it.tipo === 'emparejar') x.der = barajar(rango(it.pares.length));
-    x.r = it.tipo === 'elegir' ? null : it.tipo === 'ordenar' ? [] : it.tipo === 'emparejar' ? it.pares.map(() => null) : new Set();
+    if (it.tipo === 'emparejar') x.der = barajar(rango(x.pares.length));
+    x.r = it.tipo === 'elegir' ? null : it.tipo === 'ordenar' ? [] : it.tipo === 'emparejar' ? x.pares.map(() => null) : new Set();
     x.visto = false;
     return x;
   }
   function elegirCaso(est, casoId) {
     if (casoId) { const c = est.casos.find(c => c.id === casoId); if (c) return c; }
-    const hechos = (P().ecoe(est.id) || []).slice(-1).map(x => x.caso);
-    const pool = est.casos.length > 1 ? est.casos.filter(c => hechos.indexOf(c.id) < 0) : est.casos;
+    const ultimo = ((P().ecoe(est.id) || []).slice(-1)[0] || {}).caso || '';
+    const pool = est.casos.length > 1 ? est.casos.filter(c => ultimo.split('/')[0] !== c.id) : est.casos;
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
@@ -289,7 +453,7 @@
     const n = nota(it);
     const t = n >= .99 ? 'Correcto' : n > 0 ? 'A medias' : 'Incorrecto';
     return '<div class="fb ' + (n >= .99 ? 'fb--ok' : 'fb--bad') + '"><p class="fb__t">' + t + '</p>' +
-      (n < .99 ? '<p class="fb__h">Lo esperado</p><div>' + correcta(it) + '</div>' : '') + faltantes(it) + (it.por ? '<p class="fb__h">Por qué</p><div>' + md(it.por) + '</div>' : '') + '</div>';
+      (n < .99 ? '<p class="fb__h">Lo esperado</p><div>' + correcta(it) + '</div>' : '') + faltantes(it) + (it.por ? '<p class="fb__h">Por qué</p><div>' + md(it.por) + '</div>' : '') + verImagen(it) + '</div>';
   }
 
   function pantalla() {
@@ -322,7 +486,7 @@
       return '<section class="tj ecoe-fila ecoe-fila--' + cl + '"><p class="ecoe-it__n">' + (it.fase === 'p' ? 'Práctica' : 'Evaluador') + ' <span class="ecoe-it__v">' + fmt(redondea(it.v * n * 10) / 10) + ' / ' + fmt(it.v) + ' pt</span></p>' +
         '<div class="pre__t">' + md(it.q) + '</div>' +
         (n < .99 ? '<p class="fb__h">Tu respuesta</p><div>' + tuya(it) + '</div><p class="fb__h">Lo esperado</p><div>' + correcta(it) + '</div>' : '<p class="ecoe-bien">✓ ' + (it.tipo === 'investigar' ? 'Pediste lo necesario' : 'Correcto') + '</p>') +
-        faltantes(it) + (it.por ? '<details class="ecoe-por"' + (n < .99 ? ' open' : '') + '><summary>Por qué</summary>' + md(it.por) + '</details>' : '') + '</section>';
+        faltantes(it) + (it.por ? '<details class="ecoe-por"' + (n < .99 ? ' open' : '') + '><summary>Por qué</summary>' + md(it.por) + verImagen(it) + '</details>' : verImagen(it)) + '</section>';
     }).join('');
     if (c.perlas && c.perlas.length) h += '<div class="tj"><h3>Para el examen</h3><ul>' + c.perlas.map(p => '<li>' + md(p) + '</li>').join('') + '</ul></div>';
     if (c.fuentes && c.fuentes.length) h += '<p class="nota">Fuente: ' + c.fuentes.map(U.esc).join(' · ') + '.</p>';
@@ -371,7 +535,7 @@
     run.fase = 'fin'; parar();
     const r = hoja();
     try {
-      P().guardarEcoe({ id: 'ecoe-' + Date.now().toString(36), estacion: run.est.id, caso: run.caso.id, modo: run.modo, fecha: new Date().toISOString(), nota: r.n20, segundos: Math.round(run.usado) });
+      P().guardarEcoe({ id: 'ecoe-' + Date.now().toString(36), estacion: run.est.id, caso: run.caso.id + (run.caso.variante ? '/' + run.caso.variante : ''), modo: run.modo, fecha: new Date().toISOString(), nota: r.n20, segundos: Math.round(run.usado) });
     } catch (e) {}
     $z.innerHTML = r.h; global.scrollTo(0, 0);
     if (porTiempo) avisar('Tiempo. Esta es tu hoja de evaluación.');
@@ -424,13 +588,16 @@
   }
 
   /* --------------------------------------------------------------- API */
-  function iniciar(zona, estId, modo, casoId) {
+  function iniciar(zona, estId, modo, casoId, varId) {
     parar();
     $z = zona;
     const est = MIRU.estacionEcoe(estId);
     if (!est || !est.casos.length) { zona.innerHTML = '<div class="tj"><p>No encontré esa estación.</p><a class="btn" href="#/ecoe">Volver al modo ECOE</a></div>'; return; }
     modo = modo === 'sim' ? 'sim' : 'ecoe';
-    const caso = elegirCaso(est, casoId);
+    const base = elegirCaso(est, casoId);
+    const ultimo = ((P().ecoe(est.id) || []).slice(-1)[0] || {}).caso || '';
+    let caso = instanciar(base, varId);
+    if (!varId && caso.variante && (base.variantes || []).length > 1 && ultimo === base.id + '/' + caso.variante) caso = instanciar(base);
     run = { est, caso, modo, fase: 'p', t0: Date.now(), gasto: 0, usado: 0, items: [] };
     run.items = (caso.practica || []).map(it => prepararItem(it, 'p')).concat((caso.evaluador || []).map(it => prepararItem(it, 'e')));
     repintar(false);
@@ -455,7 +622,7 @@
         const hist = (P().ecoe(e.id) || []).filter(x => x.modo === 'ecoe');
         const mejor = hist.length ? Math.max.apply(null, hist.map(x => x.nota)) : null;
         h += '<div class="tj ecoe-est"><h3>' + U.esc(e.nombre) + '</h3><p class="nota">' + U.esc(e.resumen || '') + '</p>' +
-          '<p class="ecoe-est__m">' + e.casos.length + (e.casos.length === 1 ? ' caso' : ' casos') + (mejor !== null ? ' · tu mejor ECOE: <b>' + fmt(mejor) + '/20</b>' : '') + '</p>' +
+          '<p class="ecoe-est__m">' + (() => { const n = e.casos.reduce((a, c) => a + Math.max(1, (c.variantes || []).length), 0); return n + (n === 1 ? ' caso' : ' casos') + (e.casos.some(c => c.vars || c.variantes) ? ' con datos al azar' : ''); })() + (mejor !== null ? ' · tu mejor ECOE: <b>' + fmt(mejor) + '/20</b>' : '') + '</p>' +
           '<div class="tira"><a class="btn btn--pri btn--sm" href="#/ecoe/' + U.esc(e.id) + '/ecoe">ECOE · 5 min</a><a class="btn btn--sm" href="#/ecoe/' + U.esc(e.id) + '/sim">Simulación</a></div></div>';
       });
       h += '</div>';
@@ -467,6 +634,8 @@
     portada,
     iniciar,
     detener() { parar(); run = null; },
+    instanciar,
+    _actual: () => run,
     _nota: nota            // para las pruebas
   };
 })(window);

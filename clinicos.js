@@ -124,7 +124,13 @@
       raiz.innerHTML = '<div class="cc-zona"><div class="cc-carga">Cargando el caso…</div></div>';
       const zona = raiz.querySelector('.cc-zona');
       K.cargar(temaId).then(lote => {
-        const idx = lote.casos.findIndex(c => c.id === casoId);
+        let idx = lote.casos.findIndex(c => c.id === casoId);
+        if (casoId === 'azar' && lote.casos.length) {
+          // Cierre del tema: un caso al azar, mejor uno que todavía no resolvió
+          const pend = lote.casos.map((c, i) => i).filter(i => { const e = P().caso(lote.casos[i].id); return !(e && e.completado); });
+          const pool = pend.length ? pend : lote.casos.map((c, i) => i);
+          idx = pool[Math.floor(Math.random() * pool.length)];
+        }
         if (idx < 0) { zona.innerHTML = '<div class="nota-cinta">Este caso ya no existe. <a href="#/casos/' + U.esc(temaId) + '">Volver a la lista</a>.</div>'; return; }
         jugar(zona, lote, idx, { temaId, moduloId: r ? r.clase.modulo : null, claseId: r ? r.clase.id : null });
       }).catch(err => {

@@ -1229,6 +1229,7 @@ mark.sub--foco { background: color-mix(in srgb, var(--amarillo-fuerte) 60%, tran
 .ecoe-figura { margin: 4px 0 14px; display: flex; justify-content: center; }
 .ecoe-fig { width: 100%; max-width: 420px; height: auto; border-radius: 10px; }
 .ecoe-figura .ecoe-fig[viewBox="0 0 160 250"] { max-width: 180px; }
+.ecoe-ref { margin: 10px 0 0; font-size: .9em; color: var(--tinta-suave); }
 .ecoe-orden { margin: 0 0 12px; padding-left: 26px; display: flex; flex-direction: column; gap: 6px; }
 .ecoe-orden li { background: var(--hundido); border-radius: 10px; padding: 6px 6px 6px 10px; }
 .ecoe-orden li > span { display: inline-block; vertical-align: middle; width: calc(100% - 44px); }
@@ -1289,3 +1290,8 @@ mark.sub--foco { background: color-mix(in srgb, var(--amarillo-fuerte) 60%, tran
 .ecoe-grupo { margin: 22px 0 10px; }
 .ecoe-est h3 { margin: 0 0 4px; }
 .ecoe-est__m { font-size: .88rem; color: var(--tinta-suave); margin: 6px 0 0; }
+
+.cierre-caso { border-left: 4px solid var(--acento); }
+.ecoe-real { margin: 12px 0 0; }
+.ecoe-real img { display: block; width: 100%; max-width: 420px; height: auto; border-radius: 10px; background: #000; }
+.ecoe-real figcaption { margin-top: 6px; font-size: .9em; color: var(--tinta-suave); }

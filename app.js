@@ -177,7 +177,7 @@
         const est = MIRU.estacionEcoe(p[1]);
         migas.push({ t: 'Modo ECOE', h: '#/ecoe' }, { t: est ? est.nombre : 'Estación' });
         pintar('<div id="zonaEcoe"></div>', migas, ruta);
-        return MIRU.ecoe.iniciar(document.getElementById('zonaEcoe'), p[1], p[2], p[3]);
+        return MIRU.ecoe.iniciar(document.getElementById('zonaEcoe'), p[1], p[2], p[3], p[4]);
       }
       case 'repaso': migas.push({ t: 'Necesitas repasar' }); return pintar(V.repaso(p[1]), migas, ruta);
       case 'oral': return vistaOral(p[1], migas);

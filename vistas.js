@@ -318,6 +318,10 @@
       (t.esquemas && t.esquemas.length && !(t.secciones || []).some(s => s.tipo === 'esquema') ? '<h2 class="cinta">Fisiopatología</h2>' + t.esquemas.map(e => MIRU.esquemas.render(e)).join('') : '') +
       (t.casos && t.casos.length && !(t.secciones || []).some(s => s.tipo === 'caso') ? '<h2 class="cinta">🩺 Casos clínicos</h2>' + t.casos.map(x => MIRU.casos.render(x)).join('') : '') +
       (t.resumen ? bloqueResumen(t.resumen, '🧠 Resumen del tema') : '') +
+      (MIRU.clinicos && MIRU.clinicos.hay(t.id) && (secciones || inv.laminas) ? '<div class="tj cierre-caso"><h3>🩺 Cierra el tema con un caso</h3>' +
+        '<p class="nota">Pon a prueba lo que acabas de leer con un paciente de este tema. Te toca uno al azar, de preferencia uno que aún no resolviste.</p>' +
+        '<div class="tira"><button class="btn btn--pri" data-ir="#/caso/' + t.id + '/azar" type="button">Jugar un caso</button>' +
+        '<button class="btn" data-ir="#/casos/' + t.id + '" type="button">Ver los ' + MIRU.clinicos.hay(t.id).n + ' casos</button></div></div>' : '') +
       (!inv.laminas && !secciones ? '<div class="nota-cinta">La lección de este tema está en preparación. Sus preguntas ya están disponibles.</div>' : '') +
       (!inv.laminas || !ctaPasito ? ctaPasito : '') +
       '<div class="tj practica"><h3>Practica este tema</h3><div class="tira">' +
