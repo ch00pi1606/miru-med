@@ -144,6 +144,32 @@
       '<path d="M90 112 Q140 86 200 98 Q240 104 250 118 Q236 132 196 124 Q140 118 96 128 Z" fill="#7d7d84"/>' +
       '<path d="M86 104 Q140 72 208 86 Q252 96 262 122 Q240 144 196 136 Q140 132 90 142 Q70 124 86 104 Z" fill="none" stroke="#5d5d64" stroke-width="10" opacity=".8"/>' +
       '<ellipse cx="240" cy="70" rx="24" ry="14" fill="#6e6e75"/><ellipse cx="86" cy="72" rx="34" ry="22" fill="#77777e"/>', 'Tomografía de abdomen con contraste, corte axial'),
+    'rx-obstruccion': () => S('0 0 320 240', '<rect width="320" height="240" rx="10" fill="#0d0d0f"/>' +
+      '<path d="M40 20 L280 20 L290 228 L30 228 Z" fill="#3a3a40"/>' +
+      '<rect x="148" y="20" width="24" height="208" fill="#86868d"/>' +
+      [[62, 52], [172, 60], [86, 108], [186, 116], [70, 164], [176, 170]].map(c =>
+        '<rect x="' + c[0] + '" y="' + c[1] + '" width="84" height="36" rx="17" fill="#141416"/>' +
+        '<rect x="' + (c[0] + 4) + '" y="' + (c[1] + 23) + '" width="76" height="13" fill="#707077"/>' +
+        [16, 30, 44, 58, 72].map(d => '<path d="M' + (c[0] + d) + ' ' + (c[1] + 4) + ' L' + (c[0] + d) + ' ' + (c[1] + 22) + '" stroke="#5c5c63" stroke-width="2"/>').join('')).join('') +
+      '<text x="14" y="232" fill="#e8e8ea" font-size="11" font-family="sans-serif">D · de pie</text>', 'Radiografía de abdomen de pie'),
+    'rx-volvulo': () => S('0 0 320 240', '<rect width="320" height="240" rx="10" fill="#0d0d0f"/>' +
+      '<path d="M40 20 L280 20 L290 228 L30 228 Z" fill="#3a3a40"/>' +
+      '<rect x="148" y="20" width="24" height="208" fill="#86868d"/>' +
+      '<path d="M118 214 C52 160 60 46 160 36 C262 46 270 160 206 214 C196 170 186 120 162 112 C138 120 128 170 118 214 Z" fill="#121214"/>' +
+      '<path d="M162 112 C160 150 162 190 164 216" stroke="#6c6c73" stroke-width="7" fill="none"/>' +
+      '<text x="14" y="232" fill="#e8e8ea" font-size="11" font-family="sans-serif">D · acostado</text>', 'Radiografía de abdomen'),
+    'eco-absceso': () => S('0 0 320 220', ECO_FONDO + '<path d="M160 14 L18 206 L302 206 Z" fill="#3b3b42"/>' + ruido(220, 13) +
+      '<path d="M130 172 L206 172 L222 206 L114 206 Z" fill="#55555c" opacity=".6"/>' +
+      '<ellipse cx="168" cy="128" rx="48" ry="40" fill="#151518" stroke="#56565d" stroke-width="5"/>' +
+      '<circle cx="152" cy="120" r="3" fill="#4a4a50"/><circle cx="178" cy="140" r="4" fill="#4a4a50"/><circle cx="170" cy="112" r="2.5" fill="#4a4a50"/>', 'Ecografía del hígado'),
+    'tac-diverticulitis': () => S('0 0 320 220', '<rect width="320" height="220" rx="10" fill="#0d0d0f"/>' +
+      '<ellipse cx="160" cy="118" rx="140" ry="88" fill="#3c3c42"/>' +
+      '<path d="M70 170 Q90 120 120 150 L110 190 Z" fill="#d7d7dc"/><path d="M250 170 Q230 120 200 150 L210 190 Z" fill="#d7d7dc"/><circle cx="160" cy="182" r="18" fill="#d7d7dc"/>' +
+      '<path d="M196 70 Q236 76 240 104 Q236 128 206 126" stroke="#8a8a91" stroke-width="16" fill="none" stroke-linecap="round"/>' +
+      '<path d="M196 70 Q236 76 240 104 Q236 128 206 126" stroke="#2a2a2f" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="258" cy="134" rx="20" ry="16" fill="#26262b" stroke="#77777e" stroke-width="3"/><circle cx="254" cy="128" r="4" fill="#060607"/>' +
+      [[220, 60], [252, 84], [266, 112], [232, 148]].map(c => '<path d="M' + c[0] + ' ' + c[1] + ' l10 6 m-4 -10 l-2 12" stroke="#6a6a71" stroke-width="1.5"/>').join('') +
+      '<text x="14" y="212" fill="#e8e8ea" font-size="11" font-family="sans-serif">D</text>', 'Tomografía de pelvis con contraste, corte axial'),
     /* Instrumental: dibujos de referencia, no fotos. */
     'ins-portaagujas': () => INS(anillos(true) + mandibulas('M196 74 L268 76 Q276 80 268 84 L196 86', 'M196 74 L268 76 Q276 80 268 84 L196 86') +
       '<path d="M214 77 L264 78 M214 83 L264 82" stroke="#8a929e" stroke-width="1.2"/>', 'Instrumento A'),

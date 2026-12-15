@@ -33,7 +33,7 @@
       titulo: 'Simulacro de Generalidades',
       subtitulo: 'Las 35 clases de Cirugía general',
       modulos: () => MIRU.modulosDe('generalidades').map(m => m.id),
-      total: 40, minutos: 40
+      total: 40, minutos: 20
     },
     rotacion: {
       titulo: 'Repaso de la rotación',

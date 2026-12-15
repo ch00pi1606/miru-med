@@ -427,7 +427,7 @@
       (ses ? '<div class="nota-cinta">Tienes un simulacro en curso: <strong>' + U.esc(E.tituloClave(ses.clave)) + '</strong>. <a href="#/simulacro-en-curso">Continuar</a></div>' : '') +
       '<div class="rejilla">' +
       tarjeta('especialidades', 'Simulacro de Especialidades', '40 preguntas · 40 minutos · 10 por especialidad.', '#/simulacro/especialidades') +
-      tarjeta('generalidades', 'Simulacro de Generalidades', '40 preguntas · 40 minutos · repartidas entre las clases que ya tienen preguntas.', '#/simulacro/generalidades') +
+      tarjeta('generalidades', 'Simulacro de Generalidades', '40 preguntas · 20 minutos · repartidas entre las clases que ya tienen preguntas.', '#/simulacro/generalidades') +
       '</div>' + (nEcoe ? '<h2 class="cinta">ECOE</h2><div class="rejilla"><div class="tj sim-tj ecoe-tj"><h3>🩺 ECOE Generalidades</h3>' +
         '<p class="nota">' + nEcoe + ' estaciones como el examen práctico: 3 minutos de práctica y 2 con el evaluador. Cada intento trae un caso distinto.</p>' +
         '<button class="btn btn--pri" data-ir="#/ecoe" type="button">Abrir ECOE Generalidades</button></div></div>' : '') +
