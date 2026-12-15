@@ -104,37 +104,19 @@
     return '<g class="md-ojo"><circle cx="' + cx + '" cy="' + cy + '" r="13" fill="url(#mdIris)" stroke="#F3D29E" stroke-width="2.6"/>' +
       '<circle class="md-pupila" cx="' + cx + '" cy="' + cy + '" r="5.8" fill="#14140F"/>' + estrella(cx, cy) + '</g>';
   }
-  function gatoMiru() {
-    return '<svg class="md-gato" viewBox="0 0 120 120" aria-hidden="true">' +
-      '<defs><radialGradient id="mdIris" cx="42%" cy="38%" r="65%">' +
-      '<stop offset="0" stop-color="#F4FBC4"/><stop offset=".38" stop-color="#C9E37A"/><stop offset=".72" stop-color="#86B54C"/><stop offset="1" stop-color="#5E8F36"/>' +
-      '</radialGradient></defs>' +
-      '<g class="md-salto"><g class="md-cuerpo">' +
-      '<path class="md-oreja md-oreja--i" d="M22 40 L28 8 L50 26 Z" fill="#141416" stroke="#F3D29E" stroke-width="4" stroke-linejoin="round"/>' +
-      '<path class="md-oreja md-oreja--d" d="M98 40 L92 8 L70 26 Z" fill="#141416" stroke="#F3D29E" stroke-width="4" stroke-linejoin="round"/>' +
-      '<path d="M14 80 C10 46 30 24 60 24 C90 24 110 46 106 80 Z" fill="#141416" stroke="#F3D29E" stroke-width="4" stroke-linejoin="round"/>' +
-      '<g class="md-ojos">' + ojo(42, 52) + ojo(78, 52) + '</g>' +
-      '<g class="md-feliz" fill="none" stroke="#C9E37A" stroke-width="5" stroke-linecap="round"><path d="M31 55 Q42 41 53 55"/><path d="M67 55 Q78 41 89 55"/></g>' +
-      '<g stroke="#F3D29E" stroke-width="3" stroke-linecap="round"><path d="M8 62 h12 M10 70 l11 -3"/><path d="M112 62 h-12 M110 70 l-11 -3"/></g>' +
-      '</g>' +
-      // la patita que saluda (asoma por detrás del libro)
-      '<g class="md-pata"><path d="M92 82 C90 70 92 62 100 62 C108 62 110 70 108 82 Z" fill="#141416" stroke="#F3D29E" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M97 64 v5 M100 63 v6 M103 64 v5" stroke="#F3D29E" stroke-width="1.6" stroke-linecap="round"/></g>' +
-      // el libro, delante
-      '<path d="M10 78 L60 72 L110 78 L110 114 L60 108 L10 114 Z" fill="#20222B" stroke="#B4BDD6" stroke-width="4" stroke-linejoin="round"/>' +
-      '<path d="M60 72 V108" stroke="#B4BDD6" stroke-width="4"/>' +
-      '<path d="M20 87 h28 M20 95 h28 M20 103 h18" stroke="#8C93A8" stroke-width="3" stroke-linecap="round"/>' +
-      '<path d="M84 82 v20 M74 92 h20" stroke="#B4BDD6" stroke-width="6" stroke-linecap="round"/>' +
-      '</g>' +
-      '<g class="md-excl"><circle cx="106" cy="14" r="11" fill="#5B54A6"/><path d="M106 7 v8" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="106" cy="20" r="1.9" fill="#fff"/></g>' +
-      '</svg>';
+  // Los gestos de miru (dibujos de Dhamar, 304×330, fondo negro incluido)
+  const GESTOS = ['neutro', 'alegre', 'muy-feliz', 'enamorado', 'emocionado', 'determinado', 'curioso', 'idea', 'sorprendido', 'alerta', 'preocupado', 'estresado', 'cansado', 'dormido', 'enfermo', 'recuperandose', 'triste', 'desanimado', 'enojado', 'frustrado', 'abrumado', 'confundido', 'pensando', 'concentrado', 'estudiando', 'completado', 'en-progreso', 'mejorando', 'logro', 'graduado', 'cirugia', 'clinica'];
+  const rutaGesto = g => 'gesto-' + (GESTOS.includes(g) ? g : 'neutro') + '.webp';
+  function gatoMiru(g) {
+    return '<img class="md-img" src="' + rutaGesto(g || 'neutro') + '" alt="" width="304" height="330" decoding="async" data-gesto="' + (g || 'neutro') + '">';
   }
 
   function Miru(raiz) {
-    const $c = raiz.querySelector('.md'), $t = raiz.querySelector('.md__texto');
+    const $c = raiz.querySelector('.md'), $t = raiz.querySelector('.md__texto'), $img = raiz.querySelector('.md-img');
     let tEscribe = null, tEstado = null;
     const m = {
-      decir(texto, estado) {
+      // decir(texto, gesto): escribe la frase y, si llega un gesto, lo cambia con un saltito
+      decir(texto, gesto) {
         clearInterval(tEscribe);
         texto = String(texto || '');
         if (sinMov()) $t.textContent = texto;
@@ -142,22 +124,26 @@
           let i = 0; $t.textContent = '';
           tEscribe = setInterval(() => { i += 1; $t.textContent = texto.slice(0, i); if (i >= texto.length) clearInterval(tEscribe); }, 22);
         }
-        if (estado) m.estado(estado);
+        if (gesto) m.gesto(gesto);
       },
-      estado(e) {
+      gesto(g) {
+        if (!GESTOS.includes(g)) g = 'neutro';
+        if ($img.dataset.gesto === g) return;
+        $img.dataset.gesto = g; $img.src = rutaGesto(g);
+        $c.dataset.gesto = g;
         clearTimeout(tEstado);
-        $c.classList.remove('md--atento', 'md--feliz');
-        if (e === 'atento' || e === 'feliz') {
-          void $c.offsetWidth;                       // reinicia la animación
-          $c.classList.add('md--' + e);
-          tEstado = setTimeout(() => $c.classList.remove('md--' + e), e === 'feliz' ? 2400 : 1900);
-        }
+        $c.classList.remove('md--salta');
+        if (!sinMov()) { void $c.offsetWidth; $c.classList.add('md--salta'); tEstado = setTimeout(() => $c.classList.remove('md--salta'), 600); }
       },
+      // cambia el gesto un rato después, si el corto sigue a la vista
+      luego(g, ms, siga) { setTimeout(() => { if (siga()) m.gesto(g); }, ms); },
       parar() { clearInterval(tEscribe); clearTimeout(tEstado); }
     };
     return m;
   }
 
+  // Gesto de miru según el tipo de corto (pregunta: pensando mientras corre el reloj)
+  const GESTO_TIPO = { pregunta: 'pensando', dato: 'idea', error: 'preocupado', paso: 'estudiando' };
   const DICE = {
     pregunta: ['Tienes 5 segundos. ¡Sin pensarlo mucho!', 'Esta la preguntan seguido.', '¿La sabes sin dudar?'],
     dato: ['Dato para contar en la guardia.', 'Esto no lo olvidas más.', 'Un poco de historia, que también sale.'],
@@ -243,16 +229,16 @@
       '</header>' +
       '<div class="cortos__barras" aria-hidden="true"></div>' +
       '<div class="cortos__lista" role="feed" aria-busy="true"><article class="corto corto--carga"><div class="corto__cont"><p>Preparando tus cortos…</p></div></article></div>' +
-      '<div class="cortos__miru"><div class="md">' + gatoMiru() + '</div>' +
+      '<div class="cortos__miru"><div class="md" data-gesto="neutro">' + gatoMiru('neutro') + '</div>' +
       '<div class="md__globo"><b>miru dice</b><span class="md__texto" aria-live="polite"></span></div></div>' +
       '</div>';
     const miru = Miru(raiz);
-    miru.decir('Un momento, estoy buscando tus cortos…');
+    miru.decir('Un momento, estoy buscando tus cortos…', 'pensando');
 
     let lote;
     try { lote = await cargar(); } catch (e) {
       raiz.querySelector('.cortos__lista').innerHTML = '<article class="corto"><div class="corto__cont"><p>' + U.esc(e.message) + '</p><a class="btn btn--pri" href="#/">Volver</a></div></article>';
-      miru.decir('No pude traer los cortos. Revisa tu conexión y vuelve a intentar.');
+      miru.decir('No pude traer los cortos. Revisa tu conexión y vuelve a intentar.', 'confundido');
       return;
     }
     if (!doc.body.contains(raiz)) return;
@@ -268,11 +254,12 @@
       '<a class="btn btn--pri" href="#/flashcards/dificiles/todas">Ir al mazo de repaso</a> <a class="btn" href="#/">Volver a miru</a></div></article>';
     raiz.querySelector('.cortos__barras').innerHTML = lista.map(c => '<i style="--cat:' + (CAT[c.tipo] || CAT.dato).c + '"></i>').join('');
     const $barras = raiz.querySelectorAll('.cortos__barras i');
-    miru.decir(cuenta.nuevos ? (cuenta.nuevos === 1 ? 'Tienes 1 corto nuevo. ¡Desliza hacia arriba!' : 'Tienes ' + cuenta.nuevos + ' cortos nuevos. ¡Desliza hacia arriba!') : 'Ya viste todos los de hoy. Puedes repasarlos.', 'atento');
+    miru.decir(cuenta.nuevos ? (cuenta.nuevos === 1 ? 'Tienes 1 corto nuevo. ¡Desliza hacia arriba!' : 'Tienes ' + cuenta.nuevos + ' cortos nuevos. ¡Desliza hacia arriba!') : 'Ya viste todos los de hoy. Puedes repasarlos.', cuenta.nuevos ? 'curioso' : 'alegre');
 
     /* --- estado por tarjeta --- */
     const resp = {};          // i → índice elegido o -1 (tiempo)
     let tReloj = null, iActual = -1, vistas = 0, tQuieto = null;
+    const tBienvenida = Date.now() + 1800;   // la bienvenida se lee antes de la primera frase
 
     function revelar(art, c, elegida) {
       const i = +art.dataset.i;
@@ -289,8 +276,8 @@
       if (elegida < 0) { const a = art.querySelector('.corto__aviso'); a.hidden = false; a.textContent = 'Se acabó el tiempo.'; }
       abrirPorque(art, true);
       sonar(bien ? 'bien' : 'mal');
-      if (bien) miru.decir('¡Eso! Sabía que la tenías.', 'feliz');
-      else miru.decir(elegida < 0 ? 'Se fue el tiempo. Mira la correcta en verde.' : 'Casi. La correcta está en verde: lee el porqué.', 'atento');
+      if (bien) miru.decir('¡Eso! Sabía que la tenías.', 'muy-feliz');
+      else miru.decir(elegida < 0 ? 'Se fue el tiempo. Mira la correcta en verde.' : 'Casi. La correcta está en verde: lee el porqué.', 'preocupado');
     }
     function abrirPorque(art, si) {
       const p = art.querySelector('.corto__porque'), b = art.querySelector('[data-acc="porque"]');
@@ -335,7 +322,7 @@
       raiz.querySelectorAll('.corto.es-visible').forEach(x => { if (x !== art) x.classList.remove('es-visible', 'corriendo'); });
       art.classList.add('es-visible');
       pararReloj();
-      if (i >= lista.length) { miru.decir('¡Terminaste! Vuelve mañana por 3 cortos nuevos.', 'feliz'); return; }
+      if (i >= lista.length) { miru.decir('¡Terminaste! Vuelve mañana por 3 cortos nuevos.', 'logro'); return; }
       const c = lista[i];
       P().cortoVisto(c.id);
       vistas += 1;
@@ -344,7 +331,13 @@
       if (c.tipo === 'error' && !sinMov()) { art.classList.remove('tachar'); void art.offsetWidth; }
       art.classList.add('tachar');
       const d = DICE[c.tipo] || DICE.dato;
-      miru.decir(d[vistas % d.length], vistas % 4 === 1 ? 'atento' : null);
+      // el gesto de bienvenida (curioso o alegre) se queda un momento antes del gesto del corto
+      const gT = GESTO_TIPO[c.tipo] || 'neutro', espera = tBienvenida - Date.now();
+      const frase = d[vistas % d.length];
+      if (espera > 0) setTimeout(() => { if (iActual === i && resp[i] == null) miru.decir(frase, gT); }, espera);
+      else miru.decir(frase, gT);
+      if (c.tipo === 'error') miru.luego('idea', Math.max(espera, 0) + 1500, () => iActual === i);
+      if (c.tipo === 'paso') miru.luego('alerta', Math.max(espera, 0) + 2200, () => iActual === i);
       const sig = $l.querySelector('.corto[data-i="' + (i + 1) + '"]');
       if (sig) cargarImagen(sig);
       cargarImagen(art);
@@ -358,7 +351,7 @@
     // Si se queda quieto un rato, miru llama la atención
     const despierta = () => {
       clearTimeout(tQuieto);
-      tQuieto = setTimeout(() => { if (iActual < lista.length) miru.decir('¿Sigues ahí? Desliza hacia arriba para el siguiente.', 'atento'); }, 15000);
+      tQuieto = setTimeout(() => { if (iActual < lista.length) miru.decir('¿Sigues ahí? Desliza hacia arriba para el siguiente.', 'curioso'); }, 15000);
     };
     $l.addEventListener('scroll', despierta, { passive: true });
     despierta();
@@ -386,7 +379,7 @@
         b.setAttribute('aria-pressed', String(ya));
         b.querySelector('span').textContent = ya ? 'Guardado' : 'Guardar';
         P().guardarCorto(c.id, ya ? tarjetaMazo(c) : null);
-        if (ya) { sonar('guarda'); miru.decir('Lo guardé en tu mazo de repaso.', 'feliz'); }
+        if (ya) { sonar('guarda'); miru.decir('Lo guardé en tu mazo de repaso.', 'completado'); }
         else miru.decir('Listo, lo quité del mazo.');
       }
     });

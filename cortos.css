@@ -96,45 +96,22 @@ body.en-cortos .tabbar, body.en-cortos .mgf, body.en-cortos .lateral, body.en-co
 
 /* --- miru dice --- */
 .cortos__miru { position: absolute; z-index: 5; left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 8px; pointer-events: none; max-width: 560px; margin: 0 auto; }
-.md { flex: 0 0 auto; width: 92px; height: 92px; }
-.md-gato { width: 100%; height: 100%; overflow: visible; }
+.md { flex: 0 0 auto; width: 84px; aspect-ratio: 304 / 330; background: #000; border-radius: 22%; overflow: hidden; box-shadow: 0 0 0 1.5px rgba(183,170,240,.45), 0 0 18px 2px rgba(155,140,230,.45), 0 6px 16px rgba(20,15,40,.25); transform-origin: 50% 100%; }
+.md-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.md--salta { animation: mdSalta .55s ease-out; }
 .md__globo { position: relative; margin-bottom: 22px; background: #fff; color: #2A2530; border-radius: 18px 18px 18px 4px; padding: 8px 12px; font-size: .9rem; line-height: 1.35; box-shadow: 0 6px 18px rgba(40,30,60,.14); min-height: 1.35em; max-width: 100%; }
 .md__globo b { display: block; font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; color: #5B54A6; }
 
-.md-cuerpo, .md-oreja, .md-ojo, .md-pupila, .md-pata, .md-salto, .md-excl { transform-box: fill-box; }
-.md-cuerpo { transform-origin: 50% 100%; animation: mdRespira 3.6s ease-in-out infinite; }
-.md-oreja { transform-origin: 50% 100%; }
-.md-oreja--i { animation: mdOrejaI 7s ease-in-out infinite; }
-.md-oreja--d { animation: mdOrejaD 7s ease-in-out infinite 1.3s; }
-.md-ojo { transform-origin: 50% 50%; animation: mdParpadea 5s infinite; }
-.md-pupila { transform-origin: 50% 50%; transition: transform .25s; }
-.md-feliz { opacity: 0; }
-.md-pata { opacity: 0; transform-origin: 50% 100%; }
-.md-excl { opacity: 0; transform-origin: 50% 100%; }
-.md-salto { transform-origin: 50% 100%; }
 
-.md--atento .md-salto { animation: mdSalta .7s ease-out; }
-.md--atento .md-pupila { transform: scale(1.66); }
-.md--atento .md-pata { opacity: 1; animation: mdSaluda .45s ease-in-out 3 alternate; }
-.md--atento .md-excl { opacity: 1; animation: mdExcl .4s ease-out; }
-.md--feliz .md-ojos { opacity: 0; }
-.md--feliz .md-feliz { opacity: 1; }
-.md--feliz .md-salto { animation: mdSalta .6s ease-out; }
 
-@keyframes mdRespira { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 1.035); } }
-@keyframes mdOrejaI { 0%, 86%, 100% { transform: rotate(0); } 90% { transform: rotate(-12deg); } 94% { transform: rotate(4deg); } }
-@keyframes mdOrejaD { 0%, 86%, 100% { transform: rotate(0); } 90% { transform: rotate(12deg); } 94% { transform: rotate(-4deg); } }
-@keyframes mdParpadea { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
 @keyframes mdSalta { 0% { transform: translateY(0); } 35% { transform: translateY(-14px); } 60% { transform: translateY(0); } 78% { transform: translateY(-4px); } 100% { transform: translateY(0); } }
-@keyframes mdSaluda { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
-@keyframes mdExcl { 0% { transform: scale(0); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .md-cuerpo, .md-oreja, .md-ojo, .md--atento .md-salto, .md--feliz .md-salto, .md--atento .md-pata, .md--atento .md-excl { animation: none !important; }
-  .md-pupila, .corto__alt, .corto__btn svg { transition: none; }
+  .md--salta { animation: none !important; }
+  .corto__alt, .corto__btn svg { transition: none; }
   .corto .corto__cont > * { transition: none; opacity: 1; transform: none; }
   .corto__mal span, .corto__bien { transition: none; }
   .corto.corriendo:not(.respondida) .corto__arco { animation: none; }
   .cortos__barras i { transition: none; }
 }
-@media (min-width: 900px) { .md { width: 108px; height: 108px; } }
+@media (min-width: 900px) { .md { width: 100px; } }
