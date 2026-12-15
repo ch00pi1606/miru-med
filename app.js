@@ -43,9 +43,13 @@
       h += '</div>';
     });
     const nFall = P().falladas().length;
+    const estEsp = id => { const e = MIRU.estacionEcoe && MIRU.estacionEcoe(id); return !!(e && e.bloque === 'esp'); };
+    const ecoeEsp = ruta.indexOf('#/ecoe/especialidades') === 0 || (ruta.indexOf('#/ecoe/') === 0 && estEsp(ruta.split('/')[2]));
+    const hayEcoeEsp = !!(MIRU.estacionesEcoe && MIRU.estacionesEcoe().some(e => e.bloque === 'esp'));
     h += '<div class="navgrupo"><div class="navgrupo__t">Evaluación y repaso</div>' +
       item('#/simulacros', 'reloj', 'Simulacros', P().sesion() ? '●' : null, ruta.indexOf('#/simulacro') === 0 || ruta.indexOf('#/resultado') === 0) +
-      item('#/ecoe', 'estetoscopio', 'ECOE Generalidades', null, ruta.indexOf('#/ecoe') === 0) +
+      item('#/ecoe', 'estetoscopio', 'ECOE Generalidades', null, ruta.indexOf('#/ecoe') === 0 && !ecoeEsp) +
+      (hayEcoeEsp ? item('#/ecoe/especialidades', 'estetoscopio', 'ECOE Especialidades', null, ecoeEsp) : '') +
       item('#/repaso', 'repetir', 'Necesitas repasar', nFall || null, ruta.indexOf('#/repaso') === 0) +
       item('#/flashcards/dificiles/todas', 'tarjetas', 'Flashcards difíciles', null, ruta.indexOf('#/flashcards/dificiles') === 0) +
       '</div><div class="navgrupo"><div class="navgrupo__t">Tú</div>' +
@@ -174,8 +178,9 @@
       }
       case 'ecoe': {
         if (!p[1]) { migas.push({ t: 'ECOE Generalidades' }); return pintar(MIRU.ecoe.portada(), migas, ruta); }
+        if (p[1] === 'especialidades') { migas.push({ t: 'ECOE Especialidades' }); return pintar(MIRU.ecoe.portada('esp'), migas, ruta); }
         const est = MIRU.estacionEcoe(p[1]);
-        migas.push({ t: 'ECOE Generalidades', h: '#/ecoe' }, { t: est ? est.nombre : 'Estación' });
+        migas.push({ t: MIRU.ecoe.nombreEcoe(est), h: MIRU.ecoe.rutaPortada(est) }, { t: est ? est.nombre : 'Estación' });
         pintar('<div id="zonaEcoe"></div>', migas, ruta);
         return MIRU.ecoe.iniciar(document.getElementById('zonaEcoe'), p[1], p[2], p[3], p[4]);
       }
