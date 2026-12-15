@@ -2,8 +2,8 @@
    miru · MIS NOTAS — predictor de la nota final del curso
    · Los pesos vienen del contenido del curso (MIRU.definirNotas), copiados
      del sílabo: el núcleo no sabe nada de Cirugía I.
-   · Calcula lo acumulado, cuánto pesa lo que falta y qué promedio necesitas
-     en lo que falta para llegar al mínimo.
+   · Lo explica en puntos de 20: cuántos llevas, cuántos te faltan para
+     llegar a 10,5 y qué promedio necesitas en lo que queda.
    · Nunca dice «Aprobado» hasta que todas las notas están puestas y el
      promedio final redondeado llega al mínimo.
    ========================================================================= */
@@ -45,7 +45,6 @@
       r.completo = false;
       r.necesita = (meta - acum) / falta;
       r.estado = r.necesita <= 0 ? 'asegurado' : r.necesita > r.maximo ? 'no-alcanza' : 'falta';
-      if (r.promedioHasta != null) r.siSigueIgual = acum + falta * r.promedioHasta;
     }
     return r;
   }
@@ -108,22 +107,47 @@
   }
 
   function resultado(r) {
-    const n = x => U.num(Math.round(x * 100) / 100);
-    const pct = Math.round(r.pesoHecho * 1000) / 10;
-    const barra = '<div class="barra notas__barra" role="img" aria-label="Llevas evaluado el ' + U.num(pct) + ' % del curso"><div class="barra__f" style="width:' + pct + '%"></div></div>' +
-      '<p class="nota">Llevas evaluado el <strong>' + U.num(pct) + ' %</strong> del curso' + (r.promedioHasta != null ? ', con un promedio de <strong>' + n(r.promedioHasta) + '</strong> en lo rendido.' : '.') + '</p>';
-    if (!r.pesoHecho) return '<div class="nota-adhesiva notas__caja"><p class="notas__big">Aún sin notas</p><p>Cuando pongas tu primera nota te digo cuánto necesitas en lo que falta para llegar a ' + r.minimo + '.</p></div>';
+    // Dos decimales; lo que se exige se redondea hacia arriba para no quedarse corto.
+    const f2 = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 });
+    const n = x => f2.format(Math.round(x * 100) / 100);
+    const arriba = x => f2.format(Math.ceil(x * 100 - 1e-6) / 100);
+    const max = r.maximo;
+    const pctHecho = Math.round(r.pesoHecho * 1000) / 10, pctFalta = Math.round(r.pesoFalta * 1000) / 10;
+    if (!r.pesoHecho) return '<div class="nota-adhesiva notas__caja"><p class="notas__big">Aún sin notas</p><p>Cuando pongas tu primera nota te digo cuántos puntos de los ' + max + ' llevas y cuántos te faltan para llegar a ' + n(r.meta) + '.</p></div>';
+    // Barra de puntos: lo que llevas sobre 20, con una marca en la meta (10,5).
+    const barra = '<div class="notas__pts" role="img" aria-label="Llevas ' + n(r.acumulado) + ' de ' + max + ' puntos; la meta es ' + n(r.meta) + '">' +
+      '<div class="notas__pts-f" style="width:' + Math.min(100, r.acumulado / max * 100) + '%"></div>' +
+      '<span class="notas__pts-meta" style="left:' + (r.meta / max * 100) + '%"></span></div>' +
+      '<p class="notas__pts-ley"><span>0</span><span style="left:' + (r.meta / max * 100) + '%">' + n(r.meta) + '</span><span>' + max + '</span></p>';
+    // Por qué los puntos no son tu promedio.
+    const porque = r.promedioHasta != null && !r.completo ? '<p class="nota notas__porque">¿Por qué no es tu promedio? En lo que ya rendiste (el ' + U.num(pctHecho) + ' % del curso) tu promedio es <strong>' + n(r.promedioHasta) + '</strong>, pero eso solo vale el ' + U.num(pctHecho) + ' % de la nota final: ' + n(r.promedioHasta) + ' × ' + U.num(pctHecho) + ' % = <strong>' + n(r.acumulado) + ' puntos</strong>. El resto de los puntos sale de lo que aún no rindes.</p>' : '';
     if (r.completo) {
       const ok = r.estado === 'aprobado';
       return '<div class="nota-adhesiva ' + (ok ? 'nota-verde' : 'nota-rosa') + ' notas__caja"><p class="notas__big">' + (ok ? 'Aprobado' : 'Desaprobado') + ' · ' + r.redondeada + '</p>' +
-        '<p>Tu promedio final es <strong>' + n(r.final) + '</strong>' + (r.redondeada !== Math.floor(r.final) ? ', que se redondea a ' + r.redondeada : '') + '.</p></div>' + barra;
+        '<p>Terminaste con <strong>' + n(r.final) + ' de ' + max + '</strong>' + (r.redondeada !== Math.floor(r.final) ? ', que se redondea a ' + r.redondeada : '') + '.' +
+        (ok ? '' : ' Para aprobar hacía falta llegar a ' + n(r.meta) + '.') + '</p></div>' + barra;
     }
-    let caja;
-    if (r.estado === 'asegurado') caja = '<div class="nota-adhesiva nota-verde notas__caja"><p class="notas__big">Ya tienes el ' + r.minimo + ' asegurado</p><p>Aunque te pusieran 0 en todo lo que falta, llegarías al mínimo. Todavía no figura como aprobado: falta que pongas las notas que quedan.</p></div>';
-    else if (r.estado === 'no-alcanza') caja = '<div class="nota-adhesiva nota-rosa notas__caja"><p class="notas__big">Con lo que falta no alcanza</p><p>Necesitarías ' + n(r.necesita) + ' de promedio en lo que queda, y el máximo es ' + r.maximo + '. Pregunta a tu docente por la evaluación de recuperación.</p></div>';
-    else caja = '<div class="nota-adhesiva notas__caja"><p class="notas__big">Necesitas ' + n(r.necesita) + '</p><p>de promedio en lo que falta (el ' + U.num(Math.round(r.pesoFalta * 1000) / 10) + ' % del curso) para llegar a ' + r.minimo + '.' +
-      (r.siSigueIgual != null ? ' Si sigues con tu promedio de ahora, terminarías con <strong>' + n(r.siSigueIgual) + '</strong>.' : '') + '</p></div>';
-    return caja + barra;
+    // Puntos que faltan, restados de lo que se muestra para que las cuentas cuadren a la vista.
+    const faltan = r.meta - Math.round(r.acumulado * 100) / 100;
+    const quedan = r.pesoFalta * max;                // puntos que todavía se pueden ganar
+    const lleva = '<p class="notas__big">Llevas ' + n(r.acumulado) + ' de ' + max + ' puntos</p>';
+    let cuerpo, clase = '';
+    if (r.estado === 'asegurado') {
+      clase = ' nota-verde';
+      cuerpo = '<p>Ya pasaste los <strong>' + n(r.meta) + '</strong> que se necesitan (se redondea a ' + r.minimo + '): aunque te pusieran 0 en todo lo que falta, apruebas. Todavía no figura como aprobado porque faltan notas por poner.</p>';
+    } else if (r.estado === 'no-alcanza') {
+      clase = ' nota-rosa';
+      cuerpo = '<ul class="notas__pasos">' +
+        '<li>Te faltan <strong>' + n(faltan) + ' puntos</strong> para llegar a ' + n(r.meta) + ' (se redondea a ' + r.minimo + ').</li>' +
+        '<li>Lo que queda por rendir (el ' + U.num(pctFalta) + ' % del curso) vale como máximo <strong>' + n(quedan) + ' puntos</strong>, aunque sacaras ' + max + ' en todo.</li></ul>' +
+        '<p>Con lo que falta ya no alcanza. Pregunta a tu docente por la evaluación de recuperación.</p>';
+    } else {
+      cuerpo = '<ul class="notas__pasos">' +
+        '<li>Te faltan <strong>' + n(faltan) + ' puntos</strong> para llegar a ' + n(r.meta) + ' (se redondea a ' + r.minimo + ' y apruebas).</li>' +
+        '<li>Lo que queda por rendir es el ' + U.num(pctFalta) + ' % del curso: vale hasta ' + n(quedan) + ' puntos.</li>' +
+        '<li>Para juntar esos ' + n(faltan) + ' puntos necesitas un promedio de <strong>' + arriba(r.necesita) + '</strong> en lo que queda.</li></ul>';
+    }
+    return '<div class="nota-adhesiva' + clase + ' notas__caja">' + lleva + cuerpo + '</div>' + barra + porque;
   }
 
   function activar(raiz) {
