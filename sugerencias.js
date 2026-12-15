@@ -45,7 +45,7 @@
       if (p[0] === 'ecoe' && p[1]) { const e = MIRU.estacionEcoe(p[1]); if (e) return 'ECOE · ' + e.nombre; }
     } catch (e) { /* contenido aún no cargado */ }
     const fijas = { '': 'Mi semestre', cursos: 'Cursos', simulacros: 'Simulacros', repaso: 'Necesitas repasar', flashcards: 'Flashcards',
-      estadisticas: 'Estadísticas', perfil: 'Mi perfil', admin: 'Administración', sugerir: 'Sugerir una mejora', reintentar: 'Reintento', ecoe: 'ECOE Generalidades', buscar: 'Buscar', resumenes: 'Súper resúmenes', pregunta: 'Pregunta del banco' };
+      estadisticas: 'Estadísticas', perfil: 'Mi perfil', admin: 'Administración', sugerir: 'Sugerir una mejora', reintentar: 'Reintento', ecoe: 'ECOE Generalidades', buscar: 'Buscar', notas: 'Mis notas', resumenes: 'Súper resúmenes', pregunta: 'Pregunta del banco' };
     return fijas[p[0] || ''] || '';
   }
 

@@ -1311,3 +1311,19 @@ mark.sub--foco { background: color-mix(in srgb, var(--amarillo-fuerte) 60%, tran
 .busq__frag { display: block; margin-top: 4px; font-size: .84rem; color: var(--tinta-suave); line-height: 1.4; overflow-wrap: anywhere; }
 .busq__frag mark, .busq mark { background: var(--aviso-fondo); color: inherit; border-radius: 3px; padding: 0 1px; }
 .busq__preg { font-weight: 500; line-height: 1.4; }
+
+/* Mis notas (predictor) */
+.notas__res { margin: 8px 0 18px; }
+.notas__caja { margin-bottom: 10px; }
+.notas__big { font-size: 1.375rem; font-weight: 700; margin: 0 0 4px; font-variant-numeric: tabular-nums; }
+.notas__caja p:last-child { margin-bottom: 0; }
+.notas__barra { margin: 6px 0; }
+.notas__grupo { margin: 14px 0; }
+.notas__gt { font-size: 1.0625rem; margin: 0 0 4px; display: flex; justify-content: space-between; gap: 10px; }
+.notas__peso { font-weight: 500; font-size: .8125rem; color: var(--tinta-suave); white-space: nowrap; }
+.notas__campo .campo__l { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.notas__campo input { max-width: 9rem; font-variant-numeric: tabular-nums; }
+.notas__campo input[aria-invalid="true"] { box-shadow: 0 0 0 2px var(--mal); }
+.notas__err { color: var(--mal); font-size: .8125rem; }
+.notas__pista { color: var(--tinta-suave); font-size: .8125rem; }
+.notas__fuente { margin-top: 18px; }

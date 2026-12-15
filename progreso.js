@@ -45,6 +45,7 @@
     examenes: [],
     oral: [],
     ecoe: [],         // { id, estacion, caso, modo, fecha, nota, segundos }
+    notas: {},        // notas reales del curso: { valores: { id → 0–20 }, ts }
     ultimaVisita: null
   });
 
@@ -244,6 +245,9 @@
       r[k].sort((a, b) => (a.fecha || 0) - (b.fecha || 0));
     });
 
+    // Notas del curso: gana la versión editada más tarde.
+    if (l.notas && (l.notas.ts || 0) > ((r.notas && r.notas.ts) || 0)) r.notas = l.notas;
+
     // La sesión en curso es local: gana la más reciente.
     if (l.sesion && (!r.sesion || (l.sesion.inicio || 0) >= (r.sesion.inicio || 0))) r.sesion = l.sesion;
     r.actualizado = mayor(l.actualizado, r.actualizado);
@@ -361,6 +365,12 @@
     /* --- perfil y preferencias --- */
     perfil: k => estado.perfil[k],
     ponerPerfil(k, v) { estado.perfil[k] = v; guardar(); },
+    notasCurso: () => estado.notas || (estado.notas = {}),
+    ponerNotaCurso(id, v) {
+      const n = estado.notas || (estado.notas = {}); n.valores = n.valores || {};
+      if (v == null) delete n.valores[id]; else n.valores[id] = v;
+      n.ts = Date.now(); guardar();
+    },
     visitar(ruta) { estado.ultimaVisita = { ruta, ts: Date.now() }; guardar(); },
 
     /* --- temas y láminas --- */

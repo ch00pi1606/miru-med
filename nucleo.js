@@ -20,7 +20,8 @@
     bloques: [],
     modulos: [],
     clases: [],
-    ecoe: []          // estaciones del modo ECOE (id, nombre, grupo, tipo, casos)
+    ecoe: [],         // estaciones del modo ECOE (id, nombre, grupo, tipo, casos)
+    notasCurso: null  // pesos de evaluación del sílabo (Mis notas)
   };
 
   /** Índices rápidos que se rehacen cuando cambia el registro. */
@@ -29,6 +30,8 @@
   function reindexar() { indTemas = null; MIRU._idxPreg = null; }
 
   MIRU.definirCurso = function (c) { Object.assign(datos.curso, c); };
+  MIRU.definirNotas = function (p) { datos.notasCurso = p; };
+  MIRU.planNotas = () => datos.notasCurso;
 
   /** Registra una estación del modo ECOE. Si el id ya existe, la reemplaza. */
   MIRU.registrarEcoe = function (e) {
@@ -239,7 +242,8 @@
       fuentes: MIRU.fuentes ? MIRU.fuentes.todas() : [],
       banco: Object.values(banco),
       casosIndice: MIRU.casosIndice || {},
-      ecoe: datos.ecoe
+      ecoe: datos.ecoe,
+      notasCurso: datos.notasCurso
     };
   };
 
@@ -254,6 +258,7 @@
     (d.banco || []).forEach(MIRU.agregarPregunta);
     if (d.casosIndice) MIRU.casosIndice = d.casosIndice;
     (d.ecoe || []).forEach(MIRU.registrarEcoe);
+    if (d.notasCurso) MIRU.definirNotas(d.notasCurso);
     reindexar();
   };
 

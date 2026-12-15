@@ -182,7 +182,8 @@
         fila({ href: '#/repaso', ico: icoFijo('repetir', 'rosa'), t: 'Necesitas repasar', v: fall ? '<span class="insignia">' + fall + '</span>' : '' }),
         fila({ href: '#/flashcards/dificiles/todas', ico: icoFijo('tarjetas', 'amarillo'), t: 'Mazo de errores' }),
         fila({ href: '#/resumenes', ico: icoFijo('chispa', 'lila'), t: 'Súper resúmenes' }),
-        fila({ href: '#/buscar', ico: icoFijo('lupa', 'azul'), t: 'Buscar' })
+        fila({ href: '#/buscar', ico: icoFijo('lupa', 'azul'), t: 'Buscar' }),
+        fila({ href: '#/notas', ico: icoFijo('diana', 'verde'), t: 'Mis notas', s: 'Cuánto te falta para aprobar el curso' })
       ]) +
       grupo('Tú', [
         fila({ href: '#/estadisticas', ico: icoFijo('grafico', 'azul'), t: 'Estadísticas' }),

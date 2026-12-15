@@ -54,6 +54,7 @@
       item('#/flashcards/dificiles/todas', 'tarjetas', 'Mazo de errores', null, ruta.indexOf('#/flashcards/dificiles') === 0) +
       item('#/resumenes', 'chispa', 'Súper resúmenes', null, ruta.indexOf('#/resumenes') === 0) +
       item('#/buscar', 'lupa', 'Buscar', null, ruta.indexOf('#/buscar') === 0) +
+      item('#/notas', 'diana', 'Mis notas', null, ruta.indexOf('#/notas') === 0) +
       '</div><div class="navgrupo"><div class="navgrupo__t">Tú</div>' +
       item('#/estadisticas', 'grafico', 'Estadísticas', null, ruta.indexOf('#/estadisticas') === 0) +
       item('#/perfil', 'persona', 'Mi perfil', null, ruta.indexOf('#/perfil') === 0) +
@@ -192,6 +193,7 @@
         const html = MIRU.estudio.vistaPregunta(id); if (!html) return pintar(V.noEncontrado(), migas, ruta);
         migas.push({ t: 'Buscar', h: '#/buscar' }, { t: 'Pregunta' }); pintar(html, migas, ruta); MIRU.preguntas.activar($lienzo); return;
       }
+      case 'notas': migas.push({ t: 'Mis notas' }); pintar(MIRU.notas.vista(), migas, ruta); MIRU.notas.activar($lienzo); return;
       case 'buscar': migas.push({ t: 'Buscar' }); pintar(MIRU.estudio.vistaBuscar(), migas, ruta); MIRU.estudio.activarBuscar($lienzo); return;
       case 'resumenes': {
         if (!p[1]) { migas.push({ t: 'Súper resúmenes' }); return pintar(MIRU.estudio.vistaIndice(), migas, ruta); }
