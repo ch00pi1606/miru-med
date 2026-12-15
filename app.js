@@ -187,6 +187,11 @@
         return MIRU.ecoe.iniciar(document.getElementById('zonaEcoe'), p[1], p[2], p[3], p[4]);
       }
       case 'repaso': migas.push({ t: 'Necesitas repasar' }); return pintar(V.repaso(p[1]), migas, ruta);
+      case 'pregunta': {
+        let id = ''; try { id = decodeURIComponent(p.slice(1).join('/')); } catch (e) { id = ''; }
+        const html = MIRU.estudio.vistaPregunta(id); if (!html) return pintar(V.noEncontrado(), migas, ruta);
+        migas.push({ t: 'Buscar', h: '#/buscar' }, { t: 'Pregunta' }); pintar(html, migas, ruta); MIRU.preguntas.activar($lienzo); return;
+      }
       case 'buscar': migas.push({ t: 'Buscar' }); pintar(MIRU.estudio.vistaBuscar(), migas, ruta); MIRU.estudio.activarBuscar($lienzo); return;
       case 'resumenes': {
         if (!p[1]) { migas.push({ t: 'Súper resúmenes' }); return pintar(MIRU.estudio.vistaIndice(), migas, ruta); }

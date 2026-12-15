@@ -16,7 +16,7 @@
   /* ------------------------------------------------ utilidades de texto */
   const NO_TEXTO = ['id', 'svg', 'figura', 'fuentes', 'fuentesTema', 'fuenteClase', 'img', 'src', 'imagen', 'tipo', 'usos', 'clave'];
   function plano(s) {
-    return String(s || '').replace(/<[^>]*>/g, ' ').replace(/\*\*|__|`|\[\[|\]\]/g, '').replace(/\s+/g, ' ').trim();
+    return String(s || '').replace(/\[\[ref:[^\]]*\]\]/gi, '').replace(/<[^>]*>/g, ' ').replace(/\*\*|__|`|\[\[|\]\]/g, '').replace(/(^|[\s(«"])\*([^*\n]+)\*/g, '$1$2').replace(/\s+([.,;:])/g, '$1').replace(/\s+/g, ' ').trim();
   }
   function textos(o, out, prof) {
     out = out || []; prof = prof || 0;
@@ -62,6 +62,37 @@
     indice = temas;
   }
 
+  /* Preguntas del banco: índice aparte (son miles) y se arma solo al buscar. */
+  let indicePreg = null;
+  function armarIndicePreg() {
+    indicePreg = Object.keys(MIRU.banco || {}).map(id => {
+      const p = MIRU.banco[id];
+      const enun = plano(p.enunciado), alts = (p.alternativas || []).map(a => plano(a.texto)).join(' · '), exp = plano(p.explicacion);
+      const campos = [{ peso: 4, et: 'Pregunta', tx: enun }, { peso: 2, et: 'Alternativas', tx: alts }, { peso: 1, et: 'Explicación', tx: exp }]
+        .map(f => Object.assign(f, { nx: normal1a1(f.tx) }, { cx: normal1a1(f.tx).replace(/[^a-z0-9]/g, '') }));
+      return { id, temaId: p.temaId, campos, todo: campos.map(f => f.nx).join(' '), pegado: campos.map(f => f.cx).join(' ') };
+    });
+  }
+  function buscarPreguntas(q) {
+    const ts = terminos(q);
+    if (!ts.length) return [];
+    if (!indicePreg) armarIndicePreg();
+    const res = [];
+    indicePreg.forEach(it => {
+      if (!ts.every(t => it.todo.indexOf(t) >= 0 || it.pegado.indexOf(t) >= 0)) return;
+      let puntos = 0, mejor = null;
+      it.campos.forEach(f => {
+        const hits = ts.filter(t => f.nx.indexOf(t) >= 0 || f.cx.indexOf(t) >= 0).length;
+        if (!hits) return;
+        const p = f.peso * hits;
+        puntos += p;
+        if (!mejor || p > mejor.p) mejor = { p, f };
+      });
+      res.push({ it, puntos });
+    });
+    return res.sort((a, b) => b.puntos - a.puntos);
+  }
+
   function fragmento(tx, nx, ts) {
     let pos = -1, largo = 0;
     ts.forEach(t => { const i = nx.indexOf(t); if (i >= 0 && (pos < 0 || i < pos)) { pos = i; largo = t.length; } });
@@ -89,16 +120,23 @@
     indice.forEach(it => {
       if (!ts.every(t => it.todo.indexOf(t) >= 0 || it.pegado.indexOf(t) >= 0)) return;
       let puntos = 0, mejor = null;
-      it.campos.forEach(f => f.nx.forEach((n, i) => {
-        const c = f.cx[i];
-        const hits = ts.filter(t => n.indexOf(t) >= 0 || c.indexOf(t) >= 0).length;
-        if (!hits) return;
-        // vale más la palabra entera que el pedazo («rectal» ≠ «colorrectal») y la frase tal cual
-        const enteras = palabra.filter(r => r.test(n)).length;
-        const p = f.peso * (hits + enteras) + (enteras === ts.length ? f.peso * 2 : 0) + (ts.length > 1 && n.indexOf(frase) >= 0 ? f.peso * 3 : 0);
-        puntos += p;
-        if (!mejor || p > mejor.p || (p === mejor.p && f.peso > mejor.f.peso)) mejor = { p, f, i };
-      }));
+      // Cada parte del tema (título, ancla, resumen…) aporta su MEJOR coincidencia, más un
+      // pequeño extra si se repite: así no gana el tema que solo menciona mucho la palabra.
+      it.campos.forEach(f => {
+        let top = 0, veces = 0;
+        f.nx.forEach((n, i) => {
+          const c = f.cx[i];
+          const hits = ts.filter(t => n.indexOf(t) >= 0 || c.indexOf(t) >= 0).length;
+          if (!hits) return;
+          veces++;
+          // vale más la palabra entera que el pedazo («rectal» ≠ «colorrectal») y la frase tal cual
+          const enteras = palabra.filter(r => r.test(n)).length;
+          const p = f.peso * (hits + enteras) + (enteras === ts.length ? f.peso * 2 : 0) + (ts.length > 1 && n.indexOf(frase) >= 0 ? f.peso * 3 : 0);
+          if (p > top) top = p;
+          if (!mejor || p > mejor.p || (p === mejor.p && f.peso > mejor.f.peso)) mejor = { p, f, i };
+        });
+        puntos += top + Math.min(veces - 1, 4) * (veces ? 1 : 0);
+      });
       if (!mejor) return;
       const f = mejor.f;
       res.push({ it, puntos, et: f.et, frag: f.peso >= 12 && ts.every(t => f.nx[mejor.i].indexOf(t) >= 0) ? '' : fragmento(f.tx[mejor.i], f.nx[mejor.i], ts) });
@@ -109,7 +147,7 @@
   /* -------------------------------------------------- vista: buscador */
   let ultima = '';
   function vistaBuscar() {
-    return '<header class="titulo-grande"><h1>Buscar</h1><p>En los temas, sus resúmenes, las flashcards y las estaciones ECOE.</p></header>' +
+    return '<header class="titulo-grande"><h1>Buscar</h1><p>En los temas, sus resúmenes, las flashcards, las estaciones ECOE y las preguntas del banco.</p></header>' +
       '<form class="campo buscador" role="search" data-form="buscar">' +
       '<label class="campo__l" for="qBuscar">¿Qué quieres repasar?</label>' +
       '<input id="qBuscar" type="search" autocomplete="off" enterkeyhint="search" placeholder="Ej.: Gustilo, apendicitis, sonda nasogástrica" value="' + U.esc(ultima) + '">' +
@@ -119,17 +157,32 @@
     ultima = q;
     const ts = terminos(q);
     if (!ts.length) { cont.innerHTML = q.trim() ? '<p class="nota">Escribe al menos 2 letras.</p>' : ''; return; }
-    const res = buscar(q);
-    if (!res.length) { cont.innerHTML = '<p class="nota">No encontré «' + U.esc(q) + '». Prueba con otra palabra o sin abreviaturas.</p>'; return; }
+    const res = buscar(q), preg = buscarPreguntas(q);
+    if (!res.length && !preg.length) { cont.innerHTML = '<p class="nota">No encontré «' + U.esc(q) + '». Prueba con otra palabra o sin abreviaturas.</p>'; return; }
     const temas = res.filter(r => r.it.tipo === 'tema'), ecoe = res.filter(r => r.it.tipo === 'ecoe');
     const fila = r => '<li><a class="fila busq" href="' + U.esc(r.it.href) + '"><span class="fila__tx">' +
       '<span class="fila__t">' + U.esc(r.it.nombre) + '</span>' +
       '<span class="fila__s">' + U.esc(r.it.donde) + (r.frag ? '</span><span class="busq__frag"><b>' + U.esc(r.et) + ':</b> ' + r.frag : '') + '</span>' +
       '</span>' + MIRU.icono('chevron', 'fila__chev') + '</a></li>';
-    const MAX = 30;
-    cont.innerHTML = '<p class="nota">' + res.length + ' resultado' + (res.length === 1 ? '' : 's') + (temas.length > MAX ? ' · se muestran los ' + MAX + ' más cercanos' : '') + '</p>' +
+    const MAX = 30, MAXP = 25;
+    const filaPreg = r => {
+      const p = MIRU.banco[r.it.id], tr = MIRU.temaPorId(r.it.temaId), ts2 = terminos(q);
+      const enun = r.it.campos[0];
+      const otro = r.it.campos.slice(1).find(f => ts2.some(t => f.nx.indexOf(t) >= 0) && !ts2.every(t => enun.nx.indexOf(t) >= 0));
+      const r2 = MIRU.progreso.pregunta(r.it.id);
+      return '<li><a class="fila busq" href="#/pregunta/' + encodeURIComponent(r.it.id) + '"><span class="fila__tx">' +
+        '<span class="fila__t busq__preg">' + fragmento(enun.tx, enun.nx, ts2) + '</span>' +
+        '<span class="fila__s">' + U.esc(tr ? tr.tema.nombre : 'Banco de preguntas') +
+        (r2 ? (r2.ultimoAcierto ? ' · ✓ la acertaste' : ' · ✗ la fallaste') : '') + '</span>' +
+        (otro ? '<span class="busq__frag"><b>' + U.esc(otro.et) + ':</b> ' + fragmento(otro.tx, otro.nx, ts2) + '</span>' : '') +
+        '</span>' + MIRU.icono('chevron', 'fila__chev') + '</a></li>';
+    };
+    const total = res.length + preg.length;
+    cont.innerHTML = '<p class="nota">' + total + ' resultado' + (total === 1 ? '' : 's') + (temas.length > MAX || preg.length > MAXP ? ' · se muestran los más cercanos' : '') + '</p>' +
       (temas.length ? '<section class="grupo"><div class="grupo__cab"><h2 class="grupo__t">Temas</h2></div><ul class="lista lista--sin-ico">' + temas.slice(0, MAX).map(fila).join('') + '</ul></section>' : '') +
-      (ecoe.length ? '<section class="grupo"><div class="grupo__cab"><h2 class="grupo__t">Estaciones ECOE</h2></div><ul class="lista lista--sin-ico">' + ecoe.map(fila).join('') + '</ul></section>' : '');
+      (ecoe.length ? '<section class="grupo"><div class="grupo__cab"><h2 class="grupo__t">Estaciones ECOE</h2></div><ul class="lista lista--sin-ico">' + ecoe.map(fila).join('') + '</ul></section>' : '') +
+      (preg.length ? '<section class="grupo"><div class="grupo__cab"><h2 class="grupo__t">Preguntas del banco (' + preg.length + ')</h2></div><ul class="lista lista--sin-ico">' + preg.slice(0, MAXP).map(filaPreg).join('') + '</ul>' +
+        (preg.length > MAXP ? '<p class="grupo__pie">Hay ' + (preg.length - MAXP) + ' preguntas más: agrega otra palabra para afinar la búsqueda.</p>' : '') + '</section>' : '');
   }
   function activarBuscar(raiz) {
     const inp = raiz.querySelector('#qBuscar'), cont = raiz.querySelector('#resBuscar');
@@ -180,5 +233,17 @@
       (tarjetas || MIRU.ui.vacio('chispa', 'Este módulo aún no tiene resúmenes', ''));
   }
 
-  MIRU.estudio = { buscar, vistaBuscar, activarBuscar, vistaIndice, vistaModulo, conResumen, _reiniciar: () => { indice = null; } };
+  /* ------------------------------------- vista: una pregunta del banco */
+  function vistaPregunta(id) {
+    const p = MIRU.pregunta(id);
+    if (!p) return null;
+    const tr = MIRU.temaPorId(p.temaId);
+    return '<header class="titulo-grande"><h1>Pregunta del banco</h1><p>' + (tr ? U.esc(tr.tema.nombre) + ' · ' : '') + 'Respóndela: cuenta en tu progreso y, si la fallas, va a tu mazo de errores.</p></header>' +
+      '<div class="tira" style="margin-bottom:14px">' +
+      '<button class="btn" data-ir="#/buscar" type="button">← Volver a la búsqueda</button>' +
+      (tr ? '<button class="btn" data-ir="' + U.esc(MIRU.rutaTema(tr.tema.id)) + '" type="button">📖 Abrir el tema</button>' : '') + '</div>' +
+      '<div class="tarjeta">' + MIRU.preguntas.render(p, { incrustada: true }) + '</div>';
+  }
+
+  MIRU.estudio = { buscar, buscarPreguntas, vistaPregunta, vistaBuscar, activarBuscar, vistaIndice, vistaModulo, conResumen, _reiniciar: () => { indice = null; } };
 })(window);

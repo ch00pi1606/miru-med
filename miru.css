@@ -1310,3 +1310,4 @@ mark.sub--foco { background: color-mix(in srgb, var(--amarillo-fuerte) 60%, tran
 .buscador input { max-width: none; width: 100%; font-size: 1rem; }
 .busq__frag { display: block; margin-top: 4px; font-size: .84rem; color: var(--tinta-suave); line-height: 1.4; overflow-wrap: anywhere; }
 .busq__frag mark, .busq mark { background: var(--aviso-fondo); color: inherit; border-radius: 3px; padding: 0 1px; }
+.busq__preg { font-weight: 500; line-height: 1.4; }
