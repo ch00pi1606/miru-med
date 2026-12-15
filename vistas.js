@@ -158,6 +158,7 @@
         fila({ href: '#/repaso', ico: icoFijo('repetir', 'rosa'), t: 'Necesitas repasar', s: fall ? 'Preguntas cuyo último intento fue incorrecto' : 'No tienes preguntas falladas pendientes', v: fall ? '<span class="insignia">' + fall + '</span>' : '' }),
         fila({ href: '#/flashcards/dificiles/todas', ico: icoFijo('tarjetas', 'amarillo'), t: 'Mazo de errores', s: dificiles ? 'Tus flashcards difíciles y las preguntas que fallaste, en tarjetas' : 'Sin errores pendientes por ahora', v: dificiles || '' }),
         fila({ href: '#/resumenes', ico: icoFijo('chispa', 'lila'), t: 'Súper resúmenes', s: 'Lo esencial de cada tema, para leer rápido' }),
+        fila({ href: '#/guias', ico: icoFijo('pasos', 'azul'), t: 'Guías de procedimientos', s: 'Intubación, sondas, suturas, lavado y más, paso a paso con imágenes' }),
         fila({ href: '#/buscar', ico: icoFijo('lupa', 'azul'), t: 'Buscar', s: 'Encuentra un tema, un dato o una estación ECOE' })
       ]) +
       grupo('', [fila({ href: '#/sugerir', ico: icoFijo('burbuja', 'verde'), t: 'Sugerir una mejora', s: '¿Qué cambiarías de miru? Cuéntaselo a la administradora' })], { pie: textoGuardado() });
@@ -179,6 +180,7 @@
       }).join('') +
       grupo('Evaluación y repaso', [
         fila({ href: '#/simulacros', ico: icoFijo('reloj'), t: 'Simulacros', s: 'Especialidades, Generalidades y repasos cortos' }),
+        fila({ href: '#/guias', ico: icoFijo('pasos', 'azul'), t: 'Guías de procedimientos', s: 'Paso a paso, con una imagen en cada paso' }),
         fila({ href: '#/repaso', ico: icoFijo('repetir', 'rosa'), t: 'Necesitas repasar', v: fall ? '<span class="insignia">' + fall + '</span>' : '' }),
         fila({ href: '#/flashcards/dificiles/todas', ico: icoFijo('tarjetas', 'amarillo'), t: 'Mazo de errores' }),
         fila({ href: '#/resumenes', ico: icoFijo('chispa', 'lila'), t: 'Súper resúmenes' }),

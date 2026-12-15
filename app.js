@@ -48,6 +48,7 @@
     const hayEcoeEsp = !!(MIRU.estacionesEcoe && MIRU.estacionesEcoe().some(e => e.bloque === 'esp'));
     h += '<div class="navgrupo"><div class="navgrupo__t">Evaluación y repaso</div>' +
       item('#/simulacros', 'reloj', 'Simulacros', P().sesion() ? '●' : null, ruta.indexOf('#/simulacro') === 0 || ruta.indexOf('#/resultado') === 0) +
+      (MIRU.guias && MIRU.guias.lista().length ? item('#/guias', 'pasos', 'Guías de procedimientos', null, ruta.indexOf('#/guias') === 0) : '') +
       item('#/ecoe', 'estetoscopio', 'ECOE Generalidades', null, ruta.indexOf('#/ecoe') === 0 && !ecoeEsp) +
       (hayEcoeEsp ? item('#/ecoe/especialidades', 'estetoscopio', 'ECOE Especialidades', null, ecoeEsp) : '') +
       item('#/repaso', 'repetir', 'Necesitas repasar', nFall || null, ruta.indexOf('#/repaso') === 0) +
@@ -195,6 +196,13 @@
         migas.push({ t: 'Buscar', h: '#/buscar' }, { t: 'Pregunta' }); pintar(html, migas, ruta); MIRU.preguntas.activar($lienzo); return;
       }
       case 'metas': migas.push({ t: 'Metas' }); pintar(MIRU.metas.vista(), migas, ruta); MIRU.metas.activar($lienzo); return;
+      case 'guias': {
+        if (!p[1]) { migas.push({ t: 'Guías de procedimientos' }); return pintar(MIRU.guias.portada(), migas, ruta); }
+        const g = (MIRU.guiasIndice || {})[p[1]];
+        migas.push({ t: 'Guías de procedimientos', h: '#/guias' }, { t: g ? g.titulo : 'Guía' });
+        pintar('<div id="zonaGuia"></div>', migas, ruta);
+        return MIRU.guias.abrir(document.getElementById('zonaGuia'), p[1]);
+      }
       case 'notas': migas.push({ t: 'Mis notas' }); pintar(MIRU.notas.vista(), migas, ruta); MIRU.notas.activar($lienzo); return;
       case 'buscar': migas.push({ t: 'Buscar' }); pintar(MIRU.estudio.vistaBuscar(), migas, ruta); MIRU.estudio.activarBuscar($lienzo); return;
       case 'resumenes': {

@@ -134,7 +134,7 @@
     const paq = global.MIRU_PAQUETE;
     if (!paq) throw new Error('Falta paquete.js');
     C.version = paq.version; C.fecha = paq.fecha; C.novedades = paq.novedades || [];
-    C.idLlave = paq.idLlave; C.curso = paq.curso || null; C.rutaCasos = paq.rutaCasos || null;
+    C.idLlave = paq.idLlave; C.curso = paq.curso || null; C.rutaCasos = paq.rutaCasos || null; C.rutaGuias = paq.rutaGuias || null;
     // El contenido del curso se descarga en paralelo mientras se entra.
     let binP = null;
     const bajar = () => binP || (binP = !paq.archivo ? Promise.resolve(null) : fetch(paq.archivo)

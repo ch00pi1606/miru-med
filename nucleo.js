@@ -242,6 +242,7 @@
       fuentes: MIRU.fuentes ? MIRU.fuentes.todas() : [],
       banco: Object.values(banco),
       casosIndice: MIRU.casosIndice || {},
+      guiasIndice: MIRU.guiasIndice || {},
       ecoe: datos.ecoe,
       notasCurso: datos.notasCurso
     };
@@ -257,6 +258,7 @@
     }
     (d.banco || []).forEach(MIRU.agregarPregunta);
     if (d.casosIndice) MIRU.casosIndice = d.casosIndice;
+    if (d.guiasIndice) MIRU.guiasIndice = d.guiasIndice;
     (d.ecoe || []).forEach(MIRU.registrarEcoe);
     if (d.notasCurso) MIRU.definirNotas(d.notasCurso);
     reindexar();
