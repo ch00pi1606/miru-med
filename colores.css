@@ -1,0 +1,98 @@
+/* =========================================================================
+   miru con más color
+   Toma los colores del logo (noche, crema, canela y el lavanda del libro)
+   y los pasteles de miru, y los usa con más ganas.
+   ========================================================================= */
+:root {
+  --papel: #F7F3EC; --hundido: #F3EEE6; --relleno: #ECE6DC; --linea: #ECE5DA;
+  --acento: #5B54A6; --acento-hover: #4B4592; --acento-suave: #ECEAF7; --acento-icono: #5B54A6;
+  --crema-logo: #F3D29E; --canela: #C79A6B; --noche: #141416; --lavanda: #B4BDD6;
+  --arco: linear-gradient(100deg, #F6D7DD 0%, #E9E2F6 38%, #DDE8F6 68%, #F7E6CC 100%);
+  --sombra: 0 1px 2px rgba(60, 40, 20, .05), 0 2px 8px rgba(60, 40, 20, .04);
+  --ci-rosa: #D0687D; --ci-azul: #4F86C6; --ci-amarillo: #D39B2E; --ci-verde: #4C9A6E; --ci-lila: #7A6CC4; --ci-durazno: #D98654;
+}
+:root[data-theme="dark"] {
+  --papel: #111114; --acento: #C4BFF2; --acento-suave: #2A2840;
+  --arco: linear-gradient(100deg, #3A2A33 0%, #2D2A42 40%, #22303F 70%, #3A3222 100%);
+}
+
+[data-color="rosa"] { --ci: var(--ci-rosa); } [data-color="azul"] { --ci: var(--ci-azul); }
+[data-color="amarillo"] { --ci: var(--ci-amarillo); } [data-color="verde"] { --ci: var(--ci-verde); }
+[data-color="lila"] { --ci: var(--ci-lila); } [data-color="durazno"] { --ci: var(--ci-durazno); }
+
+/* ---------- títulos con firma de color ---------- */
+.titulo-grande h1 { position: relative; display: inline-block; }
+.titulo-grande h1::after { content: ""; position: absolute; left: 2px; right: 30%; bottom: -4px; height: 6px; border-radius: 4px; background: linear-gradient(90deg, #E39AAB, #A79BE0, #8FB4E3, #F0C27F); opacity: .75; }
+.grupo:nth-of-type(6n+1) .grupo__t { color: var(--ci-lila); }
+.grupo:nth-of-type(6n+2) .grupo__t { color: var(--ci-rosa); }
+.grupo:nth-of-type(6n+3) .grupo__t { color: var(--ci-azul); }
+.grupo:nth-of-type(6n+4) .grupo__t { color: var(--ci-durazno); }
+.grupo:nth-of-type(6n+5) .grupo__t { color: var(--ci-verde); }
+.grupo:nth-of-type(6n+6) .grupo__t { color: var(--ci-amarillo); }
+.grupo__t { font-weight: 700; }
+
+/* ---------- filas e íconos más vivos ---------- */
+.fila__ico { border-radius: 11px; box-shadow: 0 2px 6px color-mix(in srgb, var(--ci) 35%, transparent); background: linear-gradient(145deg, color-mix(in srgb, var(--ci) 80%, #fff), var(--ci)); }
+.lista { border-radius: 18px; }
+.fila:hover { background: color-mix(in srgb, var(--acento) 5%, var(--hoja)); }
+
+/* ---------- botones ---------- */
+.btn--pri { background: linear-gradient(135deg, #6E63C9, #5B54A6); border: 0; box-shadow: 0 3px 10px rgba(91, 84, 166, .28); }
+.btn--pri:hover { background: linear-gradient(135deg, #6157B8, #4B4592); }
+
+/* ---------- barra de pestañas: píldora de color ---------- */
+@media (max-width: 899px) {
+  .tab { position: relative; }
+  .tab[aria-current="page"] .tab__n { background: var(--acento-suave); border-radius: 999px; padding: 2px 16px; }
+  .tab[data-tab="semestre"][aria-current="page"] { color: var(--ci-lila); }
+  .tab[data-tab="cursos"][aria-current="page"] { color: var(--ci-azul); }
+  .tab[data-tab="evaluar"][aria-current="page"] { color: var(--ci-rosa); }
+  .tab[data-tab="perfil"][aria-current="page"] { color: var(--ci-durazno); }
+}
+
+/* ---------- la marca: el gato en la barra lateral ---------- */
+.marca__logo { background: linear-gradient(90deg, #5B54A6, #C0607A 60%, #C79A6B); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+
+/* ---------- el gato ---------- */
+.gato { display: block; overflow: visible; }
+.gato .g-ojos { transform-origin: 60px 51px; animation: gato-parpadea 5s infinite; }
+.gato .g-oreja--i { transform-origin: 36px 34px; animation: gato-oreja 7s infinite; }
+.gato .g-oreja--d { transform-origin: 84px 34px; animation: gato-oreja 7s 3.5s infinite; }
+.gato .g-cuerpo { animation: gato-respira 4s ease-in-out infinite; transform-origin: 60px 80px; }
+@keyframes gato-parpadea { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes gato-oreja { 0%, 88%, 100% { transform: rotate(0); } 91% { transform: rotate(-9deg); } 94% { transform: rotate(4deg); } }
+@keyframes gato-respira { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
+.gato-salta { animation: gato-salta .5s var(--curva); }
+@keyframes gato-salta { 0% { transform: translateY(0); } 35% { transform: translateY(-12px) rotate(-4deg); } 70% { transform: translateY(0) rotate(2deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gato *, .gato-salta { animation: none !important; } }
+
+/* ---------- tarjeta «miru te recuerda» ---------- */
+.mg { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: start; margin: -4px 0 22px; padding: 16px 16px 14px; border-radius: 22px; background: var(--arco); box-shadow: var(--sombra); overflow: hidden; }
+.mg::before { content: ""; position: absolute; right: -30px; top: -40px; width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.55), transparent 70%); pointer-events: none; }
+.mg__gato { cursor: pointer; padding-top: 4px; filter: drop-shadow(0 4px 6px rgba(20, 20, 22, .18)); }
+.mg__globo { position: relative; background: var(--hoja); border-radius: 18px; padding: 11px 14px 12px; box-shadow: 0 2px 10px rgba(60, 40, 20, .08); }
+.mg__globo::before { content: ""; position: absolute; left: -9px; top: 26px; border: 9px solid transparent; border-left: 0; border-right-color: var(--hoja); }
+.mg__hola { margin: 0 0 2px; font-size: .8125rem; font-weight: 700; color: var(--acento); }
+.mg__dice { margin: 0 0 10px; font-size: 1rem; line-height: 1.4; min-height: 2.8em; }
+.mg__acc { display: flex; gap: 8px; flex-wrap: wrap; }
+.mg__chips { grid-column: 1 / -1; list-style: none; margin: 6px 0 0; padding: 0; display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; }
+.mg__chips::-webkit-scrollbar { display: none; }
+.mg__chip { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 6px 12px 6px 8px; border-radius: 999px; background: color-mix(in srgb, var(--hoja) 82%, transparent); color: var(--tinta); font-size: .8125rem; font-weight: 600; text-decoration: none; border: 2px solid transparent; transition: border-color .2s, transform .15s; }
+.mg__chip .ico { width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: var(--ci); color: #fff; box-sizing: content-box; }
+.mg__chip.es-actual { border-color: var(--ci); transform: translateY(-1px); }
+.mg--entra { animation: mg-entra .35s var(--curva); }
+@keyframes mg-entra { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+/* ---------- gato flotante ---------- */
+.mgf { position: fixed; right: 14px; bottom: calc(74px + env(safe-area-inset-bottom)); z-index: 55; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+.mgf[hidden] { display: none; }
+@media (min-width: 900px) { .mgf { bottom: 22px; right: 22px; } }
+.mgf__gato { position: relative; pointer-events: auto; width: 68px; height: 68px; border-radius: 50%; border: 0; padding: 5px; background: var(--arco); box-shadow: 0 6px 18px rgba(30, 20, 40, .22); cursor: pointer; }
+.mgf__n { position: absolute; top: -2px; right: -2px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #D0687D; color: #fff; font-size: .75rem; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--papel); }
+.mgf__globo { pointer-events: auto; position: relative; max-width: min(300px, 78vw); background: var(--hoja); border-radius: 18px 18px 6px 18px; padding: 12px 34px 12px 14px; box-shadow: var(--sombra-l); font-size: .9375rem; }
+.mgf__globo p { margin: 0; }
+.mgf__ir { display: inline-block; margin-top: 6px; font-weight: 700; color: var(--acento); text-decoration: none; }
+.mgf__ir[hidden] { display: none; }
+.mgf__x { position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 1.25rem; line-height: 1; color: var(--tinta-suave); cursor: pointer; }
+:root[data-theme="dark"] .mg::before { opacity: .12; }
+body.con-gato .principal { padding-bottom: 96px; }
