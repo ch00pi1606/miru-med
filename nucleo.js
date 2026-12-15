@@ -156,6 +156,8 @@
     const a = ajustes[p.id];
     if (!a || !Array.isArray(p.alternativas)) return;
     p.alternativas = p.alternativas.map(x => a[x.id] ? Object.assign({}, x, { texto: a[x.id] }) : x);
+    // Si cambia una alternativa incorrecta, su «por qué no» puede cambiar también
+    if (a._porQueNo) p.porQueNo = Object.assign({}, p.porQueNo, a._porQueNo);
   }
   MIRU.ajustarAlternativas = function (obj) {
     Object.keys(obj || {}).forEach(id => { ajustes[id] = Object.assign({}, ajustes[id], obj[id]); if (banco[id]) aplicarAjuste(banco[id]); });
