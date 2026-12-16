@@ -54,6 +54,7 @@
       item('#/repaso', 'repetir', 'Necesitas repasar', nFall || null, ruta.indexOf('#/repaso') === 0) +
       item('#/flashcards/dificiles/todas', 'tarjetas', 'Mazo de errores', null, ruta.indexOf('#/flashcards/dificiles') === 0) +
       item('#/resumenes', 'chispa', 'Súper resúmenes', null, ruta.indexOf('#/resumenes') === 0) +
+      item('#/cortos', 'play', 'Cortos', null, ruta.indexOf('#/cortos') === 0) +
       item('#/buscar', 'lupa', 'Buscar', null, ruta.indexOf('#/buscar') === 0) +
       item('#/metas', 'chispa', 'Metas', null, ruta.indexOf('#/metas') === 0) +
       item('#/notas', 'diana', 'Mis notas', null, ruta.indexOf('#/notas') === 0) +
@@ -196,7 +197,7 @@
         migas.push({ t: 'Buscar', h: '#/buscar' }, { t: 'Pregunta' }); pintar(html, migas, ruta); MIRU.preguntas.activar($lienzo); return;
       }
       case 'metas': migas.push({ t: 'Metas' }); pintar(MIRU.metas.vista(), migas, ruta); MIRU.metas.activar($lienzo); return;
-      case 'cortos': { pintar('<div class="cortos-hueco"></div>', [], ruta); return MIRU.cortos.abrir(); }
+      case 'cortos': { pintar('<div class="cortos-hueco"></div>', [], ruta); return MIRU.cortos.abrir({ todos: p[1] === 'todos' }); }
       case 'guias': {
         if (!p[1]) { migas.push({ t: 'Guías de procedimientos' }); return pintar(MIRU.guias.portada(), migas, ruta); }
         const g = (MIRU.guiasIndice || {})[p[1]];

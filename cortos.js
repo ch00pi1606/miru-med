@@ -6,6 +6,8 @@
    · Tipos: pregunta rápida (5 s, A/B/C), dato curioso, error frecuente y
      paso de guía (con imagen de la guía y «Punto de control»).
    · Guardar lo manda al mazo de repaso; «Por qué» abre la explicación.
+   · Por defecto solo salen los que el alumno aún no vio: los vistos van
+     desapareciendo. «Ver todos» (#/cortos/todos) los vuelve a mostrar.
    · Abajo, «miru dice»: el gato del logo comenta, respira, parpadea y salta.
    · Sonido con Web Audio, apagado por defecto.
    ========================================================================= */
@@ -216,8 +218,9 @@
     doc.querySelectorAll('.cortos-capa').forEach(x => x.remove());
   }
 
-  async function abrir() {
+  async function abrir(opc) {
     cerrar();
+    const todos = !!(opc && opc.todos);   // false: solo los que aún no viste
     const raiz = doc.createElement('div'); raiz.className = 'cortos-capa'; doc.body.appendChild(raiz);
     doc.body.classList.add('en-cortos');
     raiz.innerHTML = '<div class="cortos" role="region" aria-label="Cortos de miru">' +
@@ -243,18 +246,29 @@
     }
     if (!doc.body.contains(raiz)) return;
     const hoy = MIRU.cortos.hoy();
-    const lista = disponibles(lote, hoy);
-    const cuenta = contar(lote, hoy);
     const est = P().cortos();
+    const cuenta = contar(lote, hoy);
+    // Los vistos desaparecen del feed, salvo que el alumno pida verlos todos
+    const lista = disponibles(lote, hoy).filter(c => todos || !(est[c.id] && est[c.id].v));
+    const hayMas = (lote.cortos || []).some(c => c.desde > hoy);
+    const manana = hayMas ? 'Mañana llegan 3 cortos más.' : 'Por ahora no hay más cortos nuevos.';
+    const verTodos = '<a class="btn btn--pri corto__todos" href="#/cortos/todos">Ver todos los cortos (' + cuenta.total + ')</a>';
     const $l = raiz.querySelector('.cortos__lista');
     $l.removeAttribute('aria-busy');
     $l.innerHTML = lista.map((c, i) => tarjeta(c, i, !!(est[c.id] && est[c.id].g))).join('') +
       '<article class="corto corto--fin" data-i="' + lista.length + '"><div class="corto__cont">' +
-      '<h2 class="corto__t">¡Llegaste al final!</h2><p>Mañana hay 3 cortos nuevos. Lo que guardaste está en tu mazo de repaso.</p>' +
-      '<a class="btn btn--pri" href="#/flashcards/dificiles/todas">Ir al mazo de repaso</a> <a class="btn" href="#/">Volver a miru</a></div></article>';
+      (todos
+        ? '<h2 class="corto__t">¡Llegaste al final!</h2><p>' + manana + ' Lo que guardaste está en tu mazo de repaso.</p>' +
+          '<a class="btn btn--pri" href="#/flashcards/dificiles/todas">Ir al mazo de repaso</a>'
+        : lista.length
+          ? '<h2 class="corto__t">¡Llegaste al final!</h2><p>Terminaste los de hoy. ' + manana + ' Los que ya viste no vuelven a salir, pero puedes repasarlos cuando quieras.</p>' + verTodos
+          : '<h2 class="corto__t">Ya viste todos los de hoy</h2><p>' + manana + ' Si quieres repasar, puedes volver a ver los que ya viste.</p>' + verTodos) +
+      ' <a class="btn" href="#/">Volver a miru</a></div></article>';
     raiz.querySelector('.cortos__barras').innerHTML = lista.map(c => '<i style="--cat:' + (CAT[c.tipo] || CAT.dato).c + '"></i>').join('');
     const $barras = raiz.querySelectorAll('.cortos__barras i');
-    miru.decir(cuenta.nuevos ? (cuenta.nuevos === 1 ? 'Tienes 1 corto nuevo. ¡Desliza hacia arriba!' : 'Tienes ' + cuenta.nuevos + ' cortos nuevos. ¡Desliza hacia arriba!') : 'Ya viste todos los de hoy. Puedes repasarlos.', cuenta.nuevos ? 'curioso' : 'alegre');
+    miru.decir(todos ? 'Aquí están todos, también los que ya viste. ¡A repasar!'
+      : cuenta.nuevos ? (cuenta.nuevos === 1 ? 'Tienes 1 corto nuevo. ¡Desliza hacia arriba!' : 'Tienes ' + cuenta.nuevos + ' cortos nuevos. ¡Desliza hacia arriba!')
+        : 'Ya viste todos los de hoy. Si quieres, repásalos con «Ver todos».', cuenta.nuevos || todos ? 'curioso' : 'alegre');
 
     /* --- estado por tarjeta --- */
     const resp = {};          // i → índice elegido o -1 (tiempo)
@@ -322,7 +336,7 @@
       raiz.querySelectorAll('.corto.es-visible').forEach(x => { if (x !== art) x.classList.remove('es-visible', 'corriendo'); });
       art.classList.add('es-visible');
       pararReloj();
-      if (i >= lista.length) { miru.decir('¡Terminaste! Vuelve mañana por 3 cortos nuevos.', 'logro'); return; }
+      if (i >= lista.length) { if (lista.length) miru.decir(hayMas ? '¡Terminaste! Vuelve mañana por 3 cortos nuevos.' : '¡Terminaste todos los cortos!', 'logro'); return; }
       const c = lista[i];
       P().cortoVisto(c.id);
       vistas += 1;

@@ -158,12 +158,18 @@
         fila({ href: '#/repaso', ico: icoFijo('repetir', 'rosa'), t: 'Necesitas repasar', s: fall ? 'Preguntas cuyo último intento fue incorrecto' : 'No tienes preguntas falladas pendientes', v: fall ? '<span class="insignia">' + fall + '</span>' : '' }),
         fila({ href: '#/flashcards/dificiles/todas', ico: icoFijo('tarjetas', 'amarillo'), t: 'Mazo de errores', s: dificiles ? 'Tus flashcards difíciles y las preguntas que fallaste, en tarjetas' : 'Sin errores pendientes por ahora', v: dificiles || '' }),
         fila({ href: '#/resumenes', ico: icoFijo('chispa', 'lila'), t: 'Súper resúmenes', s: 'Lo esencial de cada tema, para leer rápido' }),
-        fila({ href: '#/cortos', ico: icoFijo('play', 'rosa'), t: 'Cortos', s: 'Preguntas rápidas, datos curiosos y errores frecuentes, deslizando. 3 nuevos cada día', v: MIRU.cortos && MIRU.cortosLote ? (n => n ? '<span class="insignia">' + n + '</span>' : '')(MIRU.cortos.contar(MIRU.cortosLote, MIRU.cortos.hoy()).nuevos) : '' }),
+        fila({ href: '#/cortos', ico: icoFijo('play', 'rosa'), t: 'Cortos', s: 'Preguntas rápidas, datos curiosos y errores frecuentes, deslizando. 3 nuevos cada día', v: nuevosCortos() }),
         fila({ href: '#/guias', ico: icoFijo('pasos', 'azul'), t: 'Guías de procedimientos', s: 'Intubación, sondas, suturas, lavado y más, paso a paso con imágenes' }),
         fila({ href: '#/buscar', ico: icoFijo('lupa', 'azul'), t: 'Buscar', s: 'Encuentra un tema, un dato o una estación ECOE' })
       ]) +
       grupo('', [fila({ href: '#/sugerir', ico: icoFijo('burbuja', 'verde'), t: 'Sugerir una mejora', s: '¿Qué cambiarías de miru? Cuéntaselo a la administradora' })], { pie: textoGuardado() });
   };
+
+  // Insignia rosa con los cortos que aún no viste (si ya se cargaron)
+  function nuevosCortos() {
+    const n = MIRU.cortos && MIRU.cortosLote ? MIRU.cortos.contar(MIRU.cortosLote, MIRU.cortos.hoy()).nuevos : 0;
+    return n ? '<span class="insignia">' + n + '</span>' : '';
+  }
 
   /* ================================================================ CURSOS */
   V.cursos = function () {
@@ -185,6 +191,7 @@
         fila({ href: '#/repaso', ico: icoFijo('repetir', 'rosa'), t: 'Necesitas repasar', v: fall ? '<span class="insignia">' + fall + '</span>' : '' }),
         fila({ href: '#/flashcards/dificiles/todas', ico: icoFijo('tarjetas', 'amarillo'), t: 'Mazo de errores' }),
         fila({ href: '#/resumenes', ico: icoFijo('chispa', 'lila'), t: 'Súper resúmenes' }),
+        fila({ href: '#/cortos', ico: icoFijo('play', 'rosa'), t: 'Cortos', s: 'Repaso rápido deslizando. Los que ya viste no vuelven a salir', v: nuevosCortos() }),
         fila({ href: '#/buscar', ico: icoFijo('lupa', 'azul'), t: 'Buscar' }),
         fila({ href: '#/notas', ico: icoFijo('diana', 'verde'), t: 'Mis notas', s: 'Cuánto te falta para aprobar el curso' }),
         fila({ href: '#/metas', ico: icoFijo('chispa', 'amarillo'), t: 'Metas', s: 'Tu meta diaria, tu racha y el recordatorio' })
