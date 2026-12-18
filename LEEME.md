@@ -1,6 +1,6 @@
 # miru · carpeta de publicación
 
-Versión del contenido: **2026.12.17-04** (2026-12-17).
+Versión del contenido: **2026.12.18-01** (2026-12-18).
 
 Versión plana: todos los archivos van sueltos, sin carpetas. Sube TODOS los archivos de esta carpeta a la raíz de tu repositorio de GitHub y activa GitHub Pages (Settings → Pages → rama main, carpeta /root).
 

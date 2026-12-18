@@ -50,11 +50,18 @@
       c.conceptos = Object.entries(c.conceptos).sort((a, b) => b[1] - a[1]).map(x => x[0]);
       return c;
     }).filter(Boolean).sort((a, b) => a.pct - b.pct || b.n - a.n);
+    const d = resumir(lista);
+    d.porFuente = porFuente;
+    // Una barra por bloque: Generalidades y Especialidades
+    d.bloques = MIRU.datos.bloques.map(b => Object.assign(resumir(lista.filter(c => c.modulo.bloque === b.id)), { b }));
+    return d;
+  };
+  function resumir(lista) {
     const n = lista.reduce((s, c) => s + c.n, 0), ok = lista.reduce((s, c) => s + c.ok, 0);
     const cuenta = { mal: 0, medio: 0, bien: 0, sin: 0 };
     lista.forEach(c => { cuenta[c.nivel]++; });
-    return { lista, n, pct: n ? Math.round(ok / n * 100) : 0, cuenta, porFuente };
-  };
+    return { lista, n, pct: n ? Math.round(ok / n * 100) : 0, cuenta };
+  }
 
   const barra = (pct, niv) => '<span class="con-b" aria-hidden="true"><span class="con-b__r con--' + niv + '" style="width:' + Math.max(pct, 3) + '%"></span></span>';
   const temaDe = c => (c.clase.temas || [])[0];
@@ -75,15 +82,19 @@
       return '<section class="tj con"><h2 class="con__h">Tu conocimiento</h2><p class="con__vacio">Responde un pasito o un simulacro y aquí verás en qué clases fallas más.</p>' +
         '<a class="btn btn--pri" href="#/simulacros">Hacer un simulacro</a></section>';
     }
-    const peores = d.lista.filter(c => c.nivel === 'mal' || c.nivel === 'medio').slice(0, 4);
     const fall = P().falladas().length;
-    return '<section class="tj con" aria-labelledby="con-t"><div class="con__cab"><div><h2 class="con__h" id="con-t">Tu conocimiento</h2>' +
-      '<p class="con__s">' + plural(d.lista.length, 'clase practicada', 'clases practicadas') + ' · ' + plural(d.n, 'respuesta', 'respuestas') + '</p></div><p class="con__pct">' + d.pct + '<small> %</small></p></div>' +
-      barraGrande(d) +
-      (peores.length ? '<h3 class="con__sub">Donde más fallas</h3><ul class="con-l">' + peores.map(c =>
-        '<li><a class="con-f" href="#/conocimiento/' + c.id + '"><span class="con-f__t">' + U.esc(c.clase.nombre) + '<small>' + U.esc(c.modulo.nombre) + '</small></span><span class="con-f__p con-t--' + c.nivel + '">' + c.pct + ' %</span>' + barra(c.pct, c.nivel) + '</a></li>').join('') + '</ul>' : '') +
-      '<div class="con__acc">' + (fall ? '<a class="btn btn--pri" href="#/reintentar">Repetir ' + (fall > 20 ? '20 de mis fallos' : fall === 1 ? 'mi fallo' : 'mis ' + fall + ' fallos') + '</a>' : '') +
-      '<a class="btn" href="#/conocimiento">Ver todas mis clases</a></div></section>';
+    const parte = x => {
+      const peores = x.lista.filter(c => c.nivel === 'mal' || c.nivel === 'medio').slice(0, 3);
+      return '<section class="con-p" aria-labelledby="con-' + x.b.id + '"><div class="con__cab"><div><h3 class="con-p__h" id="con-' + x.b.id + '">' + U.esc(x.b.nombre) + '</h3>' +
+        '<p class="con__s">' + (x.n ? plural(x.lista.length, 'clase practicada', 'clases practicadas') + ' · ' + plural(x.n, 'respuesta', 'respuestas') : 'Todavía no respondes preguntas de este bloque.') + '</p></div>' +
+        (x.n ? '<p class="con__pct">' + x.pct + '<small> %</small></p>' : '') + '</div>' +
+        (x.n ? barraGrande(x) : '<a class="btn btn--sm" href="#/bloque/' + x.b.id + '">Ver las clases</a>') +
+        (peores.length ? '<h4 class="con__sub">Donde más fallas</h4><ul class="con-l">' + peores.map(c =>
+          '<li><a class="con-f" href="#/conocimiento/' + c.id + '"><span class="con-f__t">' + U.esc(c.clase.nombre) + '<small>' + U.esc(c.modulo.nombre) + '</small></span><span class="con-f__p con-t--' + c.nivel + '">' + c.pct + ' %</span>' + barra(c.pct, c.nivel) + '</a></li>').join('') + '</ul>' : '') +
+        (x.n ? '<a class="con-p__v" href="#/conocimiento/' + x.b.id + '">Ver todas mis clases de ' + U.esc(x.b.nombre) + '</a>' : '') + '</section>';
+    };
+    return '<section class="tj con" aria-labelledby="con-t"><h2 class="con__h" id="con-t">Tu conocimiento</h2>' + d.bloques.map(parte).join('') +
+      (fall ? '<div class="con__acc"><a class="btn btn--pri" href="#/reintentar">Repetir ' + (fall > 20 ? '20 de mis fallos' : fall === 1 ? 'mi fallo' : 'mis ' + fall + ' fallos') + '</a></div>' : '') + '</section>';
   };
 
   /** Accesos que antes solo estaban en «Mi semestre» y «Cursos» */
@@ -111,19 +122,23 @@
       (tid ? '<a class="btn btn--sm" href="' + MIRU.rutaTema(tid) + '">Leer la clase</a>' : '') + (hayCasos ? '<a class="btn btn--sm" href="#/casos/' + tid + '">Casos clínicos</a>' : '') + '</div></div></details></li>';
   }
 
-  K.filtro = '';
-  /** Página completa: #/conocimiento y #/conocimiento/<clase> */
+  K.filtro = ''; K.bloque = '';
+  /** Página completa: #/conocimiento, #/conocimiento/<bloque> y #/conocimiento/<clase> */
   K.vista = function (claseId) {
-    if (claseId) K.filtro = '';
-    const todo = K.calcular(), d = K.filtro ? K.calcular(K.filtro) : todo;
+    const cl = claseId && MIRU.clase(claseId), mod = cl && MIRU.modulo(cl.modulo);
+    if (claseId) { K.filtro = ''; K.bloque = mod ? mod.bloque : MIRU.bloque(claseId) ? claseId : K.bloque; }
+    const todo = K.calcular(), con = K.filtro ? K.calcular(K.filtro) : todo;
+    if (!con.bloques.some(x => x.b.id === K.bloque)) K.bloque = ((todo.bloques.find(x => x.n) || todo.bloques[0]).b).id;
+    const d = con.bloques.find(x => x.b.id === K.bloque), esp = K.bloque === 'especialidades';
     const chips = [['', 'Todo']].concat(FUENTES.filter(f => todo.porFuente[f[0]].n));
     const ecoe = {};
     P().ecoe().forEach(x => { ecoe[x.estacion] = x; });
-    const est = Object.keys(ecoe).map(id => ({ e: MIRU.estacionEcoe && MIRU.estacionEcoe(id), x: ecoe[id] })).filter(o => o.e).sort((a, b) => a.x.nota - b.x.nota);
+    const est = Object.keys(ecoe).map(id => ({ e: MIRU.estacionEcoe && MIRU.estacionEcoe(id), x: ecoe[id] })).filter(o => o.e && (o.e.bloque === 'esp') === esp).sort((a, b) => a.x.nota - b.x.nota);
     const niveles = ['mal', 'medio', 'bien', 'sin'];
     return '<header class="titulo-grande"><h1>Tu conocimiento</h1><p>Cada pregunta cuenta con tu última respuesta: si la corriges, la barra sube.</p></header>' +
-      (d.n ? '<div class="con-filtros" role="group" aria-label="De dónde salen las respuestas">' + chips.map(f => '<button type="button" data-con="' + f[0] + '" aria-pressed="' + (K.filtro === f[0]) + '">' + f[1] + '</button>').join('') + '</div>' +
-        '<section class="tj con"><div class="con__cab"><p class="con__s">' + plural(d.lista.length, 'clase', 'clases') + ' · ' + plural(d.n, 'respuesta', 'respuestas') + '</p><p class="con__pct">' + d.pct + '<small> %</small></p></div>' + barraGrande(d) + '</section>' +
+      (todo.n ? '<div class="con-bl" role="group" aria-label="Bloque">' + con.bloques.map(x => '<button type="button" data-con-b="' + x.b.id + '" aria-pressed="' + (x.b.id === K.bloque) + '">' + U.esc(x.b.nombre) + (x.n ? ' <b>' + x.pct + ' %</b>' : '') + '</button>').join('') + '</div>' +
+        '<div class="con-filtros" role="group" aria-label="De dónde salen las respuestas">' + chips.map(f => '<button type="button" data-con="' + f[0] + '" aria-pressed="' + (K.filtro === f[0]) + '">' + f[1] + '</button>').join('') + '</div>' +
+        (d.n ? '<section class="tj con"><div class="con__cab"><p class="con__s">' + plural(d.lista.length, 'clase', 'clases') + ' · ' + plural(d.n, 'respuesta', 'respuestas') + '</p><p class="con__pct">' + d.pct + '<small> %</small></p></div>' + barraGrande(d) + '</section>' : '<section class="tj con"><p class="con__vacio">Aún no hay respuestas aquí' + (K.filtro ? ' con este filtro' : '') + '.</p><a class="btn btn--sm" href="#/bloque/' + K.bloque + '">Ver las clases</a></section>') +
         niveles.filter(k => d.cuenta[k]).map(k => '<section class="grupo"><div class="grupo__cab"><h2 class="grupo__t con-t--' + k + '">' + NOMBRE[k] + '</h2></div><ul class="lista con-ld">' +
           d.lista.filter(c => c.nivel === k).map(c => detalle(c, c.id === claseId)).join('') + '</ul></section>').join('') +
         (est.length && !K.filtro ? '<section class="grupo"><div class="grupo__cab"><h2 class="grupo__t">ECOE, última nota</h2></div><ul class="lista">' + est.map(o => MIRU.vistas.fila({ href: '#/ecoe/' + o.e.id, t: U.esc(o.e.nombre), v: U.num(o.x.nota) + ' / 20' })).join('') + '</ul></section>' : '')
@@ -131,7 +146,8 @@
   };
   K.activar = function ($l, claseId) {
     $l.querySelectorAll('[data-con]').forEach(b => b.addEventListener('click', () => { K.filtro = b.dataset.con; $l.innerHTML = K.vista(); K.activar($l); const q = $l.querySelector('[data-con="' + K.filtro + '"]'); if (q) q.focus(); }));
-    const x = claseId && document.getElementById('con-' + claseId);
+    $l.querySelectorAll('[data-con-b]').forEach(b => b.addEventListener('click', () => { K.bloque = b.dataset.conB; $l.innerHTML = K.vista(); K.activar($l); const q = $l.querySelector('[data-con-b="' + K.bloque + '"]'); if (q) q.focus(); }));
+    const x = claseId && MIRU.clase(claseId) && document.getElementById('con-' + claseId);
     if (x) setTimeout(() => x.scrollIntoView({ block: 'center' }), 60);
   };
 })(window);
