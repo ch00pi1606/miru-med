@@ -397,6 +397,7 @@
     /* --- cortos --- */
     cortos: () => estado.cortos || (estado.cortos = {}),
     cortoVisto(id) { const c = P.cortos(); if (!(c[id] && c[id].v)) { c[id] = Object.assign({}, c[id], { v: Date.now() }); guardar(); } },
+    cortoRespondido(id, ok, claseId) { const c = P.cortos(); c[id] = Object.assign({}, c[id], { ok: ok ? 1 : 0, c: claseId }); guardar(); },
     guardarCorto(id, tarjeta) {
       const c = P.cortos(), ant = c[id] || {};
       c[id] = tarjeta ? Object.assign({}, ant, { g: 1, ts: Date.now(), f: tarjeta.f, r: tarjeta.r, tema: tarjeta.tema || '' })

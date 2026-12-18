@@ -524,6 +524,7 @@
     const acc = cuenta ? AL.acceso() : null;
     const nuevas = (MIRU.sugerencias && MIRU.sugerencias.nuevas) || 0;
     return '<header class="titulo-grande"><h1>Mi perfil</h1><p>' + U.esc(act ? act.nombre : '') + (cuenta ? ' · ' + U.esc(cuenta.codigo) : '') + '</p></header>' +
+      MIRU.conocimiento.tarjeta() + MIRU.conocimiento.atajos() +
       grupo('', [
         fila({ href: '#/estadisticas', ico: icoFijo('grafico', 'azul'), t: 'Estadísticas' }),
         fila({ href: '#/sugerir', ico: icoFijo('burbuja', 'verde'), t: 'Sugerir una mejora', s: 'Cuéntale a la administradora qué mejorarías' })

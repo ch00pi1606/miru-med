@@ -286,6 +286,8 @@
         if (+b.dataset.op === c.ok) b.classList.add('es-bien');
       });
       const bien = elegida === c.ok;
+      const qRef = c.ref && MIRU.pregunta(c.ref);
+      if (qRef) P().cortoRespondido(c.id, bien, qRef.claseId);   // para «Tu conocimiento»
       if (elegida >= 0 && !bien) art.querySelector('.corto__alt[data-op="' + elegida + '"]').classList.add('es-mal');
       if (elegida < 0) { const a = art.querySelector('.corto__aviso'); a.hidden = false; a.textContent = 'Se acabó el tiempo.'; }
       abrirPorque(art, true);

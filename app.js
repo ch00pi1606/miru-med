@@ -80,7 +80,7 @@
     const v = (ruta || '').replace(/^#\/?/, '').split('/')[0];
     if (!v) return 'semestre';
     if (['simulacros', 'simulacro', 'simulacro-en-curso', 'resultado', 'repaso', 'reintentar', 'ecoe'].indexOf(v) > -1) return 'evaluar';
-    if (['perfil', 'sugerir', 'admin', 'estadisticas'].indexOf(v) > -1) return 'perfil';
+    if (['perfil', 'sugerir', 'admin', 'estadisticas', 'conocimiento'].indexOf(v) > -1) return 'perfil';
     return 'cursos';
   }
   function pintarTabbar(ruta) {
@@ -213,6 +213,7 @@
         migas.push({ t: 'Súper resúmenes', h: '#/resumenes' }, { t: MIRU.modulo(p[1]).nombre }); return pintar(html, migas, ruta);
       }
       case 'oral': return vistaOral(p[1], migas);
+      case 'conocimiento': migas.push({ t: 'Mi perfil', h: '#/perfil' }, { t: 'Tu conocimiento' }); pintar(MIRU.conocimiento.vista(p[1]), migas, ruta); MIRU.conocimiento.activar($lienzo, p[1]); return;
       case 'estadisticas': migas.push({ t: 'Estadísticas' }); return pintar(V.estadisticas(), migas, ruta);
       case 'perfil': migas.push({ t: 'Mi perfil' }); pintar(V.perfil(), migas, ruta); V.pintarRespaldos($lienzo); return;
       case 'cursos': migas.push({ t: 'Cursos' }); return pintar(V.cursos(), migas, ruta);
@@ -317,11 +318,13 @@
   }
 
   function vistaReintentar(moduloId, migas) {
-    const fall = P().falladas(moduloId).map(f => MIRU.pregunta(f.id)).filter(Boolean).slice(0, 20);
-    migas.push({ t: 'Necesitas repasar', h: '#/repaso' + (moduloId ? '/' + moduloId : '') }, { t: 'Reintentar' });
-    if (!fall.length) { location.hash = '#/repaso' + (moduloId ? '/' + moduloId : ''); return; }
+    // También acepta una clase: «Repetir fallos» de Tu conocimiento.
+    const clase = moduloId && MIRU.clase(moduloId), vuelta = clase ? '#/conocimiento/' + clase.id : '#/repaso' + (moduloId ? '/' + moduloId : '');
+    const fall = P().falladas(clase ? clase.modulo : moduloId).map(f => MIRU.pregunta(f.id)).filter(q => q && (!clase || q.claseId === clase.id)).slice(0, 20);
+    migas.push({ t: clase ? 'Tu conocimiento' : 'Necesitas repasar', h: vuelta }, { t: 'Reintentar' });
+    if (!fall.length) { location.hash = vuelta; return; }
     pintar(cabeceraPractica('Reintento de errores', fall.length + ' preguntas que fallaste la última vez.'), migas);
-    MIRU.pasitos.montar(document.getElementById('zonaPreg'), { tipo: 'reintento', preguntas: U.mezclar(fall), alSalir: () => { location.hash = '#/repaso' + (moduloId ? '/' + moduloId : ''); } });
+    MIRU.pasitos.montar(document.getElementById('zonaPreg'), { tipo: 'reintento', preguntas: U.mezclar(fall), alSalir: () => { location.hash = vuelta; } });
   }
 
   function vistaFlashcards(ambito, id, migas) {
