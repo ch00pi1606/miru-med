@@ -57,3 +57,5 @@
 /* La animación de entrada no mueve la página de lado */
 .principal { overflow-x: clip; }
 a.metas__tarjeta:hover { text-decoration: none; }
+.con__av { margin: 14px 0 0; font-size: .875rem; line-height: 1.5; color: var(--tinta-suave); } .con__av b { font-weight: 600; color: var(--tinta); }
+.con__av + .btn { margin-top: 14px; }

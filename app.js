@@ -62,8 +62,7 @@
       (hayEcoeEsp ? item('#/ecoe/especialidades', 'cruz', 'ECOE Especialidades', null, ecoeEsp) : '') +
       (oral ? item('#/oral/' + oral.id, 'microfono', 'Simulacro oral', null, en('#/oral')) : '') +
       '</div><div class="navgrupo"><div class="navgrupo__t">Tú</div>' +
-      item('#/perfil', 'persona', 'Mi perfil', null, en('#/perfil')) +
-      item('#/conocimiento', 'grafico', 'Tu conocimiento', null, en('#/conocimiento', '#/estadisticas')) +
+      item('#/perfil', 'persona', 'Mi perfil', null, en('#/perfil', '#/conocimiento', '#/estadisticas')) +
       item('#/notas', 'diana', 'Mis notas', null, en('#/notas')) +
       item('#/metas', 'bandera', 'Metas', null, en('#/metas')) +
       item('#/ajustes', 'herramienta', 'Ajustes', null, en('#/ajustes')) +
@@ -228,7 +227,7 @@
       }
       case 'oral': return vistaOral(p[1], migas);
       case 'estadisticas':   // dirección antigua: ahora es parte de «Tu conocimiento»
-      case 'conocimiento': migas.push({ t: 'Mi perfil', h: '#/perfil' }, { t: 'Tu conocimiento' }); pintar(MIRU.conocimiento.vista(p[1]), migas, ruta); MIRU.conocimiento.activar($lienzo, p[1]); return;
+      case 'conocimiento': migas.push({ t: 'Mi perfil', h: '#/perfil' }, { t: 'Clase por clase' }); pintar(MIRU.conocimiento.vista(p[1]), migas, ruta); MIRU.conocimiento.activar($lienzo, p[1]); return;
       case 'perfil': migas.push({ t: 'Mi perfil' }); return pintar(V.perfil(), migas, ruta);
       case 'ajustes': migas.push({ t: 'Mi perfil', h: '#/perfil' }, { t: 'Ajustes' }); pintar(V.ajustes(), migas, ruta); V.pintarRespaldos($lienzo); return;
       case 'cursos': migas.push({ t: 'Cursos' }); return pintar(V.cursos(), migas, ruta);
@@ -336,7 +335,7 @@
     // También acepta una clase: «Repetir fallos» de Tu conocimiento.
     const clase = moduloId && MIRU.clase(moduloId), vuelta = clase ? '#/conocimiento/' + clase.id : '#/repaso' + (moduloId ? '/' + moduloId : '');
     const fall = P().falladas(clase ? clase.modulo : moduloId).map(f => MIRU.pregunta(f.id)).filter(q => q && (!clase || q.claseId === clase.id)).slice(0, 20);
-    migas.push({ t: clase ? 'Tu conocimiento' : 'Para repasar', h: vuelta }, { t: 'Reintentar' });
+    migas.push({ t: clase ? 'Clase por clase' : 'Para repasar', h: vuelta }, { t: 'Reintentar' });
     if (!fall.length) { location.hash = vuelta; return; }
     pintar(cabeceraPractica('Responder de nuevo', fall.length + ' preguntas que fallaste la última vez.'), migas);
     MIRU.pasitos.montar(document.getElementById('zonaPreg'), { tipo: 'reintento', preguntas: U.mezclar(fall), alSalir: () => { location.hash = vuelta; } });

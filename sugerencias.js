@@ -43,8 +43,8 @@
       if (p[0] === 'ecoe' && p[1] === 'especialidades') return 'ECOE Especialidades';
       if (p[0] === 'ecoe' && p[1]) { const e = MIRU.estacionEcoe(p[1]); if (e) return 'ECOE · ' + e.nombre; }
     } catch (e) { /* contenido aún no cargado */ }
-    const fijas = { '': 'Mi semestre', cursos: 'Cursos', simulacros: 'Evaluar', casos: 'Casos clínicos', subrayados: 'Mis subrayados', ajustes: 'Ajustes', conocimiento: 'Tu conocimiento', guias: 'Guías de procedimientos', repaso: 'Para repasar', flashcards: 'Flashcards',
-      estadisticas: 'Tu conocimiento', perfil: 'Mi perfil', admin: 'Administración', sugerir: 'Sugerir una mejora', reintentar: 'Reintento', ecoe: 'ECOE Generalidades', buscar: 'Buscar', notas: 'Mis notas', metas: 'Metas', resumenes: 'Súper resúmenes', pregunta: 'Pregunta del banco' };
+    const fijas = { '': 'Mi semestre', cursos: 'Cursos', simulacros: 'Evaluar', casos: 'Casos clínicos', subrayados: 'Mis subrayados', ajustes: 'Ajustes', conocimiento: 'Clase por clase', guias: 'Guías de procedimientos', repaso: 'Para repasar', flashcards: 'Flashcards',
+      estadisticas: 'Clase por clase', perfil: 'Mi perfil', admin: 'Administración', sugerir: 'Sugerir una mejora', reintentar: 'Reintento', ecoe: 'ECOE Generalidades', buscar: 'Buscar', notas: 'Mis notas', metas: 'Metas', resumenes: 'Súper resúmenes', pregunta: 'Pregunta del banco' };
     return fijas[p[0] || ''] || '';
   }
 
