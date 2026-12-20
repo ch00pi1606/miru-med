@@ -30,7 +30,7 @@
       (n ? 'Has repasado ' + n + ' de ' + gs.length + '.' : gs.length + ' guías.') + '</p></header>' +
       grupos.map(x => V.grupo(x.t, x.l.map(g => V.fila({
         href: '#/guias/' + g.id, ico: V.icoFijo('pasos', hecha(g.id) ? 'verde' : 'azul'),
-        t: U.esc(g.titulo), s: U.esc(g.resumen), v: (hecha(g.id) ? '✓ ' : '') + g.n + ' pasos'
+        t: U.esc(g.titulo), s: U.esc(g.resumen) + (g.ecoe ? ' · tiene estación ECOE' : ''), v: (hecha(g.id) ? '✓ ' : '') + g.n + ' pasos'
       })))).join('') +
       '<p class="nota">Las imágenes salen de las diapositivas de clase de Cirugía I (cada una dice de qué diapositiva) o son esquemas hechos para miru.</p>';
   }
@@ -85,10 +85,12 @@
   }
   function final(l, g) {
     const est = g.ecoe && MIRU.estacionEcoe && MIRU.estacionEcoe(g.ecoe);
+    const lec = g.tema && MIRU.temaPorId(g.tema);
     return '<article class="guia__paso guia__fin"><h2 class="guia__pt">Lo que no se te puede olvidar</h2>' +
       '<ul class="guia__perlas">' + (l.perlas || []).map(x => '<li>' + U.md(x) + '</li>').join('') + '</ul>' +
       '<div class="tira">' +
       (est ? '<a class="btn btn--pri" href="#/ecoe/' + U.esc(est.id) + '">Practícalo en el ECOE: ' + U.esc(est.nombre) + '</a>' : '') +
+      (lec ? '<a class="btn" href="' + MIRU.rutaTema(g.tema) + '">Leer la lección</a>' : '') +
       '<button class="btn" type="button" data-guia="inicio">Repasar desde el paso 1</button>' +
       '<a class="btn" href="#/guias">Otras guías</a></div>' +
       (l.fuentes && l.fuentes.length ? '<p class="nota guia__fuentes"><strong>Fuentes:</strong> ' + l.fuentes.map(U.esc).join(' · ') + '</p>' : '') +
@@ -169,5 +171,8 @@
     pintar(false);
   }
 
-  MIRU.guias = { portada, abrir, lista, asegurar, hecha };
+  /** Guías ligadas a una estación ECOE o a un tema. */
+  const enlazadas = (campo, id) => lista().filter(g => g[campo] === id);
+
+  MIRU.guias = { enlazadas, portada, abrir, lista, asegurar, hecha };
 })(window);

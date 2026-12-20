@@ -25,12 +25,13 @@
       if (!mods.length) return;
       h += '<div class="navgrupo"><button class="navgrupo__t" data-ir="#/bloque/' + b.id + '" type="button">' + U.esc(b.nombre) + '</button>';
       mods.forEach(m => {
-        const act = ruta.indexOf('/' + m.id + '/') > -1 || ruta === '#/modulo/' + m.id || ruta.indexOf('/' + m.id) === ruta.length - m.id.length - 1;
+        const act = ruta.indexOf('/' + m.id + '/') > -1 || ruta === '#/modulo/' + m.id || ruta.endsWith('/' + m.id);
         const tieneAlgo = MIRU.clasesDe(m.id).some(MIRU.claseConContenido);
         h += '<button class="navit navit--mod' + (act ? ' on' : '') + (tieneAlgo ? '' : ' navit--vacio') + '" data-ir="#/modulo/' + m.id + '" data-color="' + U.esc(m.color) + '" type="button">' +
           '<span class="navit__punto" aria-hidden="true"></span><span class="navit__tx">' + U.esc(m.nombre) + '</span>' +
           '<span class="navit__pc">' + (tieneAlgo ? MIRU.pct.modulo(m.id).pct + '%' : '—') + '</span></button>';
-        if (act) {
+        if (act && m.transversal) h += MIRU.temasDe(m.id).map(x => '<button class="navit navit--sub' + (ruta.endsWith('/' + x.tema.id) ? ' on' : '') + '" data-ir="' + MIRU.rutaTema(x.tema.id) + '" type="button"><span class="navit__tx">' + U.esc(x.tema.nombre) + '</span></button>').join('');
+        else if (act) {
           MIRU.clasesDe(m.id).forEach(c => {
             const con = MIRU.claseConContenido(c);
             const dest = (c.temas || []).length === 1 ? '#/tema/' + m.id + '/' + c.id + '/' + c.temas[0].id : '#/clase/' + m.id + '/' + c.id;
@@ -42,27 +43,32 @@
       });
       h += '</div>';
     });
-    const nFall = P().falladas().length;
     const estEsp = id => { const e = MIRU.estacionEcoe && MIRU.estacionEcoe(id); return !!(e && e.bloque === 'esp'); };
     const ecoeEsp = ruta.indexOf('#/ecoe/especialidades') === 0 || (ruta.indexOf('#/ecoe/') === 0 && estEsp(ruta.split('/')[2]));
     const hayEcoeEsp = !!(MIRU.estacionesEcoe && MIRU.estacionesEcoe().some(e => e.bloque === 'esp'));
-    h += '<div class="navgrupo"><div class="navgrupo__t">Evaluación y repaso</div>' +
-      item('#/simulacros', 'reloj', 'Simulacros', P().sesion() ? '●' : null, ruta.indexOf('#/simulacro') === 0 || ruta.indexOf('#/resultado') === 0) +
-      (MIRU.guias && MIRU.guias.lista().length ? item('#/guias', 'pasos', 'Guías de procedimientos', null, ruta.indexOf('#/guias') === 0) : '') +
-      item('#/ecoe', 'estetoscopio', 'ECOE Generalidades', null, ruta.indexOf('#/ecoe') === 0 && !ecoeEsp) +
-      (hayEcoeEsp ? item('#/ecoe/especialidades', 'estetoscopio', 'ECOE Especialidades', null, ecoeEsp) : '') +
-      item('#/repaso', 'repetir', 'Necesitas repasar', nFall || null, ruta.indexOf('#/repaso') === 0) +
-      item('#/flashcards/dificiles/todas', 'tarjetas', 'Mazo de errores', null, ruta.indexOf('#/flashcards/dificiles') === 0) +
-      item('#/resumenes', 'chispa', 'Súper resúmenes', null, ruta.indexOf('#/resumenes') === 0) +
-      item('#/cortos', 'play', 'Cortos', null, ruta.indexOf('#/cortos') === 0) +
-      item('#/buscar', 'lupa', 'Buscar', null, ruta.indexOf('#/buscar') === 0) +
-      item('#/metas', 'chispa', 'Metas', null, ruta.indexOf('#/metas') === 0) +
-      item('#/notas', 'diana', 'Mis notas', null, ruta.indexOf('#/notas') === 0) +
+    const en = (...r) => r.some(x => ruta.indexOf(x) === 0);
+    const oral = MIRU.datos.modulos.find(m => m.oral);
+    h += '<div class="navgrupo"><div class="navgrupo__t">Para estudiar</div>' +
+      item('#/repaso', 'repetir', 'Para repasar', null, en('#/repaso', '#/reintentar', '#/flashcards/dificiles', '#/flashcards/guardados'), MIRU.flashcards.pendientes().total || null) +
+      item('#/cortos', 'play', 'Cortos', null, en('#/cortos')) +
+      item('#/resumenes', 'bombilla', 'Súper resúmenes', null, en('#/resumenes')) +
+      (MIRU.guias && MIRU.guias.lista().length ? item('#/guias', 'pasos', 'Guías de procedimientos', null, en('#/guias')) : '') +
+      item('#/subrayados', 'lapiz', 'Mis subrayados', null, en('#/subrayados')) +
+      item('#/buscar', 'lupa', 'Buscar', null, en('#/buscar')) +
+      '</div><div class="navgrupo"><div class="navgrupo__t">Evaluar</div>' +
+      item('#/simulacros', 'reloj', 'Simulacros y exámenes', P().sesion() ? '●' : null, en('#/simulacro', '#/resultado')) +
+      (MIRU.clinicos.total().n ? item('#/casos', 'portapapeles', 'Casos clínicos', null, /^#\/casos\/?$/.test(ruta)) : '') +
+      item('#/ecoe', 'estetoscopio', 'ECOE Generalidades', null, en('#/ecoe') && !ecoeEsp) +
+      (hayEcoeEsp ? item('#/ecoe/especialidades', 'cruz', 'ECOE Especialidades', null, ecoeEsp) : '') +
+      (oral ? item('#/oral/' + oral.id, 'microfono', 'Simulacro oral', null, en('#/oral')) : '') +
       '</div><div class="navgrupo"><div class="navgrupo__t">Tú</div>' +
-      item('#/estadisticas', 'grafico', 'Estadísticas', null, ruta.indexOf('#/estadisticas') === 0) +
-      item('#/perfil', 'persona', 'Mi perfil', null, ruta.indexOf('#/perfil') === 0) +
-      item('#/sugerir', 'burbuja', 'Sugerir una mejora', null, ruta.indexOf('#/sugerir') === 0) +
-      (MIRU.admin.activo() ? item('#/admin', 'herramienta', 'Administración', null, ruta.indexOf('#/admin') === 0, MIRU.admin.pendientes()) : '') +
+      item('#/perfil', 'persona', 'Mi perfil', null, en('#/perfil')) +
+      item('#/conocimiento', 'grafico', 'Tu conocimiento', null, en('#/conocimiento', '#/estadisticas')) +
+      item('#/notas', 'diana', 'Mis notas', null, en('#/notas')) +
+      item('#/metas', 'bandera', 'Metas', null, en('#/metas')) +
+      item('#/ajustes', 'herramienta', 'Ajustes', null, en('#/ajustes')) +
+      item('#/sugerir', 'burbuja', 'Sugerir una mejora', null, en('#/sugerir')) +
+      (MIRU.admin.activo() ? item('#/admin', 'llave', 'Administración', null, en('#/admin'), MIRU.admin.pendientes()) : '') +
       '</div>';
     $nav.innerHTML = h;
     pintarTabbar(ruta);
@@ -79,8 +85,9 @@
   function tabDe(ruta) {
     const v = (ruta || '').replace(/^#\/?/, '').split('/')[0];
     if (!v) return 'semestre';
-    if (['simulacros', 'simulacro', 'simulacro-en-curso', 'resultado', 'repaso', 'reintentar', 'ecoe'].indexOf(v) > -1) return 'evaluar';
-    if (['perfil', 'sugerir', 'admin', 'estadisticas', 'conocimiento'].indexOf(v) > -1) return 'perfil';
+    if (['simulacros', 'simulacro', 'simulacro-en-curso', 'resultado', 'ecoe', 'oral'].indexOf(v) > -1 || /^#\/casos\/?$/.test(ruta)) return 'evaluar';
+    if (['repaso', 'reintentar', 'cortos'].indexOf(v) > -1 || /^#\/flashcards\/(dificiles|guardados)/.test(ruta)) return 'semestre';
+    if (['perfil', 'sugerir', 'admin', 'estadisticas', 'conocimiento', 'ajustes', 'notas', 'metas'].indexOf(v) > -1) return 'perfil';
     return 'cursos';
   }
   function pintarTabbar(ruta) {
@@ -148,10 +155,10 @@
       case undefined: return pintar(V.inicio(), [{ t: 'Mi semestre' }], ruta);
       case 'bloque': { const b = MIRU.bloque(p[1]); if (b) migas.push({ t: b.nombre }); return pintar(V.bloque(p[1]), migas, ruta); }
       case 'modulo': { const m = mod(p[1]); if (m) { const b = blo(m); if (b) migas.push({ t: b.nombre, h: '#/bloque/' + b.id }); migas.push({ t: m.nombre }); } return pintar(V.modulo(p[1]), migas, ruta); }
-      case 'clase': { const m = mod(p[1]), c = MIRU.clase(p[2]); pushMod(m); if (c) migas.push({ t: 'Clase ' + (c.numero || '') }); return pintar(V.clase(p[1], p[2]), migas, ruta); }
+      case 'clase': { const m = mod(p[1]), c = MIRU.clase(p[2]); pushMod(m); if (c) migas.push({ t: U.nClase(c) }); return pintar(V.clase(p[1], p[2]), migas, ruta); }
       case 'tema': {
         const m = mod(p[1]), c = MIRU.clase(p[2]), t = MIRU.tema(p[2], p[3]);
-        pushMod(m); if (c && (c.temas || []).length > 1) migas.push({ t: 'Clase ' + (c.numero || ''), h: '#/clase/' + p[1] + '/' + p[2] });
+        pushMod(m); if (c && (c.temas || []).length > 1) migas.push({ t: U.nClase(c), h: '#/clase/' + p[1] + '/' + p[2] });
         if (t) migas.push({ t: t.nombre });
         pintar(V.tema(p[1], p[2], p[3]), migas, ruta);
         if (t) P().visitar(ruta);
@@ -161,15 +168,20 @@
       }
       case 'pasito': return vistaPasito(p[1], migas);
       case 'lectura': return vistaLectura(p[1], migas);
-      case 'casos': return vistaCasos(p[1], null, migas);
-      case 'caso': return vistaCasos(p[1], p[2], migas);
+      case 'casos':
+        if (!p[1]) { migas.push({ t: 'Evaluar', h: '#/simulacros' }, { t: 'Casos clínicos' }); return pintar(MIRU.clinicos.portada(), migas, ruta); }
+        return vistaCasos(p[1], null, migas);
+      case 'subrayados': migas.push({ t: 'Mis subrayados' }); return pintar(MIRU.lectura.vistaSubrayados(), migas, ruta);
+      case 'caso':
+        if (p[1] === 'azar') { const t = MIRU.clinicos.temaAzar(); if (t) { global.location.replace('#/caso/' + t + '/azar'); return; } }
+        return vistaCasos(p[1], p[2], migas);
       case 'practica': return vistaPractica('clase', p[1], migas);
       case 'practica-tema': return vistaPractica('tema', p[1], migas);
       case 'reintentar': return vistaReintentar(p[1], migas);
       case 'flashcards': return vistaFlashcards(p[1], p[2], migas);
-      case 'simulacros': migas.push({ t: 'Simulacros' }); return pintar(V.simulacros(), migas, ruta);
+      case 'simulacros': migas.push({ t: 'Evaluar' }); return pintar(V.simulacros(), migas, ruta);
       case 'simulacro': {
-        migas.push({ t: 'Simulacros', h: '#/simulacros' }, { t: MIRU.evaluacion.tituloClave((p[1] === 'rotacion' || p[1] === 'semanal') ? p[1] + ':' + p[2] : p[1]) });
+        migas.push({ t: 'Evaluar', h: '#/simulacros' }, { t: MIRU.evaluacion.tituloClave((p[1] === 'rotacion' || p[1] === 'semanal') ? p[1] + ':' + p[2] : p[1]) });
         pintar('<div id="zonaSim"></div>', migas, ruta);
         return MIRU.evaluacion.inicio(document.getElementById('zonaSim'), p[1], p[2]);
       }
@@ -178,7 +190,7 @@
         return MIRU.evaluacion.abrir(document.getElementById('zonaSim'));
       }
       case 'resultado': {
-        migas.push({ t: 'Simulacros', h: '#/simulacros' }, { t: 'Resultado' });
+        migas.push({ t: 'Evaluar', h: '#/simulacros' }, { t: 'Resultado' });
         pintar('<div id="zonaSim"></div>', migas, ruta);
         return MIRU.evaluacion.resultado(document.getElementById('zonaSim'), p[1], p[2] === 'nuevo');
       }
@@ -190,7 +202,7 @@
         pintar('<div id="zonaEcoe"></div>', migas, ruta);
         return MIRU.ecoe.iniciar(document.getElementById('zonaEcoe'), p[1], p[2], p[3], p[4]);
       }
-      case 'repaso': migas.push({ t: 'Necesitas repasar' }); return pintar(V.repaso(p[1]), migas, ruta);
+      case 'repaso': migas.push({ t: 'Para repasar' }); return pintar(V.repaso(p[1]), migas, ruta);
       case 'pregunta': {
         let id = ''; try { id = decodeURIComponent(p.slice(1).join('/')); } catch (e) { id = ''; }
         const html = MIRU.estudio.vistaPregunta(id); if (!html) return pintar(V.noEncontrado(), migas, ruta);
@@ -210,12 +222,15 @@
       case 'resumenes': {
         if (!p[1]) { migas.push({ t: 'Súper resúmenes' }); return pintar(MIRU.estudio.vistaIndice(), migas, ruta); }
         const html = MIRU.estudio.vistaModulo(p[1]); if (!html) return pintar(V.noEncontrado(), migas, ruta);
-        migas.push({ t: 'Súper resúmenes', h: '#/resumenes' }, { t: MIRU.modulo(p[1]).nombre }); return pintar(html, migas, ruta);
+        migas.push({ t: 'Súper resúmenes', h: '#/resumenes' }, { t: MIRU.modulo(p[1]).nombre }); pintar(html, migas, ruta);
+        const sr = p[2] && document.getElementById('sr-' + p[2]); if (sr) setTimeout(() => sr.scrollIntoView({ block: 'start' }), 80);
+        return;
       }
       case 'oral': return vistaOral(p[1], migas);
+      case 'estadisticas':   // dirección antigua: ahora es parte de «Tu conocimiento»
       case 'conocimiento': migas.push({ t: 'Mi perfil', h: '#/perfil' }, { t: 'Tu conocimiento' }); pintar(MIRU.conocimiento.vista(p[1]), migas, ruta); MIRU.conocimiento.activar($lienzo, p[1]); return;
-      case 'estadisticas': migas.push({ t: 'Estadísticas' }); return pintar(V.estadisticas(), migas, ruta);
-      case 'perfil': migas.push({ t: 'Mi perfil' }); pintar(V.perfil(), migas, ruta); V.pintarRespaldos($lienzo); return;
+      case 'perfil': migas.push({ t: 'Mi perfil' }); return pintar(V.perfil(), migas, ruta);
+      case 'ajustes': migas.push({ t: 'Mi perfil', h: '#/perfil' }, { t: 'Ajustes' }); pintar(V.ajustes(), migas, ruta); V.pintarRespaldos($lienzo); return;
       case 'cursos': migas.push({ t: 'Cursos' }); return pintar(V.cursos(), migas, ruta);
       case 'sugerir': migas.push({ t: 'Mi perfil', h: '#/perfil' }, { t: 'Sugerir una mejora' }); pintar(V.sugerir(), migas, ruta); MIRU.sugerencias.activar($lienzo); return;
       case 'admin': migas.push({ t: 'Administración' }); pintar(MIRU.admin.render(), migas, ruta); MIRU.admin.activar($lienzo); return;
@@ -281,7 +296,7 @@
   function vistaLectura(temaId, migas) {
     const r = MIRU.temaPorId(temaId);
     if (!r || !MIRU.lectura || !MIRU.lectura.hay(temaId)) return pintar(V.noEncontrado(), migas);
-    migas.push({ t: r.modulo.nombre, h: '#/modulo/' + r.modulo.id }, { t: r.tema.nombre, h: MIRU.rutaTema(temaId) }, { t: 'Lectura' });
+    migas.push({ t: r.modulo.nombre, h: '#/modulo/' + r.modulo.id }, { t: r.tema.nombre, h: MIRU.rutaTema(temaId) }, { t: 'Leer y subrayar' });
     pintar('<div id="zonaLectura"></div>', migas);
     MIRU.lectura.montar(document.getElementById('zonaLectura'), temaId);
   }
@@ -305,7 +320,7 @@
       const m = MIRU.modulo(c.modulo); color = m.color; volver = '#/clase/' + m.id + '/' + c.id;
       preguntas = U.mezclar(MIRU.preguntasDeClase(id).filter(p => !(p.usos || []).includes('caso'))).slice(0, 10);
       titulo = 'Práctica · ' + U.esc(c.nombre);
-      migas.push({ t: m.nombre, h: '#/modulo/' + m.id }, { t: 'Clase ' + (c.numero || ''), h: volver }, { t: 'Práctica' });
+      migas.push({ t: m.nombre, h: '#/modulo/' + m.id }, { t: U.nClase(c), h: volver }, { t: 'Práctica' });
     } else {
       const r = MIRU.temaPorId(id); if (!r) return pintar(V.noEncontrado(), migas);
       color = r.modulo.color; volver = MIRU.rutaTema(id);
@@ -321,9 +336,9 @@
     // También acepta una clase: «Repetir fallos» de Tu conocimiento.
     const clase = moduloId && MIRU.clase(moduloId), vuelta = clase ? '#/conocimiento/' + clase.id : '#/repaso' + (moduloId ? '/' + moduloId : '');
     const fall = P().falladas(clase ? clase.modulo : moduloId).map(f => MIRU.pregunta(f.id)).filter(q => q && (!clase || q.claseId === clase.id)).slice(0, 20);
-    migas.push({ t: clase ? 'Tu conocimiento' : 'Necesitas repasar', h: vuelta }, { t: 'Reintentar' });
+    migas.push({ t: clase ? 'Tu conocimiento' : 'Para repasar', h: vuelta }, { t: 'Reintentar' });
     if (!fall.length) { location.hash = vuelta; return; }
-    pintar(cabeceraPractica('Reintento de errores', fall.length + ' preguntas que fallaste la última vez.'), migas);
+    pintar(cabeceraPractica('Responder de nuevo', fall.length + ' preguntas que fallaste la última vez.'), migas);
     MIRU.pasitos.montar(document.getElementById('zonaPreg'), { tipo: 'reintento', preguntas: U.mezclar(fall), alSalir: () => { location.hash = vuelta; } });
   }
 
@@ -338,20 +353,26 @@
       const c = MIRU.clase(id); if (!c) return pintar(V.noEncontrado(), migas);
       cartas = (c.temas || []).flatMap(t => conCtx(t, c)); titulo = c.nombre; ctx = { moduloId: c.modulo };
       migas.push({ t: MIRU.modulo(c.modulo).nombre, h: '#/modulo/' + c.modulo });
+    } else if (ambito === 'guardados') {
+      cartas = MIRU.flashcards.mazoGuardados();
+      titulo = 'Los cortos que guardaste. Marca «Lo sé» para sacarlos.';
+      migas.push({ t: 'Para repasar', h: '#/repaso' });
     } else {
-      cartas = MIRU.flashcards.mazoErrores();
-      titulo = 'Las flashcards que marcaste «No lo sé» o «Lo dudo» y las preguntas que fallaste. Marca «Lo sé» para sacarlas del mazo.';
+      cartas = MIRU.flashcards.mazoErrores(id && MIRU.modulo(id) ? id : undefined);
+      titulo = 'En tarjetas: las preguntas que fallaste y las flashcards que te cuestan. Marca «Lo sé» para sacarlas.';
+      migas.push({ t: 'Para repasar', h: '#/repaso' });
     }
     migas.push({ t: 'Flashcards' });
-    pintar('<header class="titulo-grande"><h1>' + (ambito === 'dificiles' ? 'Mazo de errores' : 'Flashcards') + '</h1><p>' + U.esc(titulo) + '</p></header><div id="zonaFC"></div>', migas);
+    pintar('<header class="titulo-grande"><h1>' + (ambito === 'dificiles' ? 'Para repasar' : ambito === 'guardados' ? 'Cortos guardados' : 'Flashcards') + '</h1><p>' + U.esc(titulo) + '</p></header><div id="zonaFC"></div>', migas);
     const z = document.getElementById('zonaFC');
-    if (!cartas.length) { z.innerHTML = MIRU.ui.vacio('tarjetas', ambito === 'dificiles' ? 'Tu mazo de errores está vacío' : 'Aún no hay flashcards aquí', ambito === 'dificiles' ? 'Aquí llegan las flashcards que marques «No lo sé» o «Lo dudo» y las preguntas que falles.' : ''); return; }
+    if (!cartas.length) { z.innerHTML = MIRU.ui.vacio('tarjetas', ambito === 'dificiles' ? 'Nada pendiente' : 'Aún no hay flashcards aquí', ambito === 'dificiles' ? 'Aquí llegan las flashcards que marques «No lo sé» o «Lo dudo» y las preguntas que falles.' : ''); return; }
     MIRU.flashcards.montar(z, cartas, ctx);
     $lienzo._limpiar = () => { if (z._limpiar) z._limpiar(); };
   }
 
   function vistaOral(moduloId, migas) {
-    const temas = MIRU.temasDe(moduloId).filter(x => MIRU.inventarioTema(x.tema).secciones || MIRU.inventarioTema(x.tema).laminas || MIRU.preguntasDeTema(x.tema.id).length);
+    // Los temas de anatomía no entran: los ocho pasos son para un tumor
+    const temas = MIRU.temasDe(moduloId).filter(x => !/-anat-/.test(x.tema.id)).filter(x => MIRU.inventarioTema(x.tema).secciones || MIRU.inventarioTema(x.tema).laminas || MIRU.preguntasDeTema(x.tema.id).length);
     const m = MIRU.modulo(moduloId);
     if (m) migas.push({ t: m.nombre, h: '#/modulo/' + m.id });
     migas.push({ t: 'Simulacro oral' });
@@ -422,6 +443,7 @@
       e.preventDefault();
       const n = fp.nombre.value.trim(); if (!n) return;
       P().crearPerfil(n);
+      if (fp.inicio && fp.inicio.value) P().ponerPerfil('inicioGeneralidades', fp.inicio.value);
       MIRU.ui.tema.aplicar();
       P().solicitarPersistencia();
       location.hash = '#/'; enrutar();
@@ -461,7 +483,7 @@
       catch (err) { MIRU.ui.aviso('No se pudo importar: ' + U.esc(err.message), 'mal'); }
     });
     const fecha = raiz.querySelector('[data-campo="inicioGeneralidades"]');
-    if (fecha) fecha.addEventListener('change', () => { P().ponerPerfil('inicioGeneralidades', fecha.value); MIRU.ui.aviso('Fecha guardada.'); });
+    if (fecha) fecha.addEventListener('change', () => { P().ponerPerfil('inicioGeneralidades', fecha.value); MIRU.ui.aviso('Fecha guardada.'); if (fecha.closest('.fecha-ini') && fecha.value) enrutar(); });
   }
 
   /* ------------------------------------------------------------ arranque */
@@ -544,7 +566,7 @@
 
     if (hayPerfil) {
       P().respaldoDiario();
-      if (MIRU.contenido.nuevas.length) MIRU.ui.aviso('<strong>Contenido nuevo.</strong> ' + U.esc(MIRU.contenido.nuevas[0]) + (MIRU.contenido.nuevas.length > 1 ? ' y más.' : ''), 'info', 8000);
+      if (MIRU.contenido.nuevas.length) MIRU.ui.aviso('<strong>Contenido nuevo.</strong> ' + U.esc(MIRU.contenido.nuevas[0].replace(/^Nuevo: /, '').replace(/\.$/, '')) + (MIRU.contenido.nuevas.length > 1 ? ' y más.' : '.'), 'info', 8000);
     }
 
     // PWA: funciona sin internet una vez abierta desde el enlace (https).

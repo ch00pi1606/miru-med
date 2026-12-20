@@ -143,8 +143,8 @@
     /* ------------------------------------------------------------ vista */
     render() {
       if (!A.activo()) return MIRU.ui.vacio('🔒', 'Panel de administración', SB()
-        ? 'Entra con tu usuario y contraseña desde <a href="#/perfil">Mi perfil → Entrar como administradora</a>.'
-        : 'Activa el modo administrador desde <a href="#/perfil">Mi perfil</a>.');
+        ? 'Entra con tu usuario y contraseña desde <a href="#/ajustes">Ajustes → Entrar como administradora</a>.'
+        : 'Activa el modo administrador desde <a href="#/ajustes">Ajustes</a>.');
       const inv = A.inventario();
       const inc = A.incoherencias();
       const ib = MIRU.contenido.informeBanco;
@@ -189,7 +189,7 @@
         (SB() ? '<div class="tj"><h3>Errores de tus alumnos</h3><p class="nota">Totales por pregunta, sumados desde el progreso sincronizado. No muestra nombres: el progreso de cada alumno es privado.</p>' +
           '<button class="btn" data-acc="errores-servidor" type="button">📊 Calcular ahora</button><div data-res-servidor></div></div>' : '') +
         '<div class="tj"><h3>Resultados de la prueba con usuarios</h3>' +
-        '<p class="nota">Pide a cada tester que exporte su progreso (Mi perfil → Exportar) y súbelos aquí, todos a la vez. miru calcula qué preguntas, temas y flashcards fallan más. Con ese archivo se escriben las flashcards de refuerzo.</p>' +
+        '<p class="nota">Pide a cada tester que exporte su progreso (Ajustes → Exportar) y súbelos aquí, todos a la vez. miru calcula qué preguntas, temas y flashcards fallan más. Con ese archivo se escriben las flashcards de refuerzo.</p>' +
         '<input type="file" accept="application/json,.json" multiple data-file-prueba>' +
         '<div data-res-prueba></div></div>' +
 

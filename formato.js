@@ -148,6 +148,8 @@
         // Evaluación integradora de la clase: cuenta para la clase entera.
         (c.examen || []).forEach(p => agregar(p, c.id));
       });
+      // Al final, cuando ya están todas: preguntas que pasan a otro tema.
+      (MIRU.mudanzas || []).forEach(([temaId, ids]) => MIRU.moverPreguntas(temaId, ids));
       return { cargadas: n, duplicadas: dup };
     }
   };

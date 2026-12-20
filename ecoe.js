@@ -656,7 +656,8 @@
         const mejor = hist.length ? Math.max.apply(null, hist.map(x => x.nota)) : null;
         h += '<div class="tj ecoe-est"><h3>' + U.esc(e.nombre) + '</h3><p class="nota">' + U.esc(e.resumen || '') + '</p>' +
           '<p class="ecoe-est__m">' + (() => { const n = e.casos.reduce((a, c) => a + Math.max(1, (c.variantes || []).length), 0); return n + (n === 1 ? ' caso' : ' casos') + (e.casos.some(c => c.vars || c.variantes) ? ' con datos al azar' : ''); })() + (mejor !== null ? ' · tu mejor ECOE: <b>' + fmt(mejor) + '/20</b>' : '') + '</p>' +
-          '<div class="tira"><a class="btn btn--pri btn--sm" href="#/ecoe/' + U.esc(e.id) + '/ecoe">ECOE · 5 min</a><a class="btn btn--sm" href="#/ecoe/' + U.esc(e.id) + '/sim">Simulación</a></div></div>';
+          '<div class="tira"><a class="btn btn--pri btn--sm" href="#/ecoe/' + U.esc(e.id) + '/ecoe">ECOE · 5 min</a><a class="btn btn--sm" href="#/ecoe/' + U.esc(e.id) + '/sim">Simulación</a></div>' +
+          (MIRU.guias ? MIRU.guias.enlazadas('ecoe', e.id).map(g => '<p class="ecoe-est__g"><a href="#/guias/' + g.id + '">Guía paso a paso: ' + U.esc(g.titulo) + '</a></p>').join('') : '') + '</div>';
       });
       h += '</div>';
     });

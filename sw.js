@@ -5,10 +5,10 @@
    · Íconos e imágenes: primero la copia guardada.
    La herramienta de construcción reemplaza VERSION en cada publicación.
    ========================================================================= */
-const VERSION = 'miru-2026.12.18-01';
+const VERSION = 'miru-2026.12.20-01';
 const BASICOS = [
   './', './index.html', './manifest.webmanifest',
-  'miru.css', 'colores.css', 'cortos.css', 'conocimiento.css',
+  'miru.css', 'colores.css', 'cortos.css', 'conocimiento.css', 'orden.css',
   'gesto-neutro.webp', 'gesto-alegre.webp', 'gesto-muy-feliz.webp', 'gesto-enamorado.webp', 'gesto-emocionado.webp', 'gesto-determinado.webp', 'gesto-curioso.webp', 'gesto-idea.webp', 'gesto-sorprendido.webp', 'gesto-alerta.webp', 'gesto-preocupado.webp', 'gesto-estresado.webp', 'gesto-cansado.webp', 'gesto-dormido.webp', 'gesto-enfermo.webp', 'gesto-recuperandose.webp', 'gesto-triste.webp', 'gesto-desanimado.webp', 'gesto-enojado.webp', 'gesto-frustrado.webp', 'gesto-abrumado.webp', 'gesto-confundido.webp', 'gesto-pensando.webp', 'gesto-concentrado.webp', 'gesto-estudiando.webp', 'gesto-completado.webp', 'gesto-en-progreso.webp', 'gesto-mejorando.webp', 'gesto-logro.webp', 'gesto-graduado.webp', 'gesto-cirugia.webp', 'gesto-clinica.webp',
   'config.js',
   'nucleo.js', 'iconos.js', 'fuentes.js', 'formato.js',

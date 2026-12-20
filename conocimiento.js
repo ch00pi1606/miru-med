@@ -82,7 +82,7 @@
       return '<section class="tj con"><h2 class="con__h">Tu conocimiento</h2><p class="con__vacio">Responde un pasito o un simulacro y aquí verás en qué clases fallas más.</p>' +
         '<a class="btn btn--pri" href="#/simulacros">Hacer un simulacro</a></section>';
     }
-    const fall = P().falladas().length;
+    const fall = MIRU.flashcards.pendientes().total;
     const parte = x => {
       const peores = x.lista.filter(c => c.nivel === 'mal' || c.nivel === 'medio').slice(0, 3);
       return '<section class="con-p" aria-labelledby="con-' + x.b.id + '"><div class="con__cab"><div><h3 class="con-p__h" id="con-' + x.b.id + '">' + U.esc(x.b.nombre) + '</h3>' +
@@ -90,35 +90,42 @@
         (x.n ? '<p class="con__pct">' + x.pct + '<small> %</small></p>' : '') + '</div>' +
         (x.n ? barraGrande(x) : '<a class="btn btn--sm" href="#/bloque/' + x.b.id + '">Ver las clases</a>') +
         (peores.length ? '<h4 class="con__sub">Donde más fallas</h4><ul class="con-l">' + peores.map(c =>
-          '<li><a class="con-f" href="#/conocimiento/' + c.id + '"><span class="con-f__t">' + U.esc(c.clase.nombre) + '<small>' + U.esc(c.modulo.nombre) + '</small></span><span class="con-f__p con-t--' + c.nivel + '">' + c.pct + ' %</span>' + barra(c.pct, c.nivel) + '</a></li>').join('') + '</ul>' : '') +
+          '<li><a class="con-f" href="#/conocimiento/' + c.id + '"><span class="con-f__t">' + U.esc(c.clase.nombre) + (c.modulo.nombre === c.clase.nombre ? '' : '<small>' + U.esc(c.modulo.nombre) + '</small>') + '</span><span class="con-f__p con-t--' + c.nivel + '">' + c.pct + ' %</span>' + barra(c.pct, c.nivel) + '</a></li>').join('') + '</ul>' : '') +
         (x.n ? '<a class="con-p__v" href="#/conocimiento/' + x.b.id + '">Ver todas mis clases de ' + U.esc(x.b.nombre) + '</a>' : '') + '</section>';
     };
     return '<section class="tj con" aria-labelledby="con-t"><h2 class="con__h" id="con-t">Tu conocimiento</h2>' + d.bloques.map(parte).join('') +
-      (fall ? '<div class="con__acc"><a class="btn btn--pri" href="#/reintentar">Repetir ' + (fall > 20 ? '20 de mis fallos' : fall === 1 ? 'mi fallo' : 'mis ' + fall + ' fallos') + '</a></div>' : '') + '</section>';
+      '<div class="con__acc">' + (fall ? '<a class="btn btn--pri" href="#/repaso">Para repasar (' + fall + ')</a>' : '') + '<a class="btn" href="#/conocimiento">Ver todo mi avance</a></div></section>';
   };
 
-  /** Accesos que antes solo estaban en «Mi semestre» y «Cursos» */
-  K.atajos = function () {
-    const V = MIRU.vistas, f = (h, i, c, t, s) => V.fila({ href: h, ico: V.icoFijo(i, c), t, s });
-    return V.grupo('Para reforzar', [
-      f('#/flashcards/dificiles/todas', 'tarjetas', 'amarillo', 'Mazo de errores', 'Lo que fallaste, en tarjetas'),
-      f('#/resumenes', 'chispa', 'lila', 'Súper resúmenes', 'Cada clase en una página'),
-      f('#/ecoe', 'estetoscopio', 'verde', 'ECOE', 'Estaciones con reloj y nota'),
-      f('#/guias', 'pasos', 'azul', 'Guías de procedimientos', 'Paso a paso'),
-      f('#/cortos', 'play', 'rosa', 'Cortos', 'Preguntas rápidas')
-    ]);
+  /** La clase con peor porcentaje (con respuestas suficientes), si aún no la domina. */
+  K.masFloja = function () {
+    return K.calcular().lista.find(x => x.nivel === 'mal' || x.nivel === 'medio') || null;
   };
+
+  /** Lo que antes era «Estadísticas»: avance por módulo e historial de simulacros. */
+  function avance(d) {
+    const est = P().todo(), sims = P().simulacros();
+    const pasitos = new Set(P().pasitos().filter(x => x.aprobado).map(x => x.temaId)).size;
+    const dom = Object.values(est.flashcards || {}).filter(f => f.estado === 'se').length;
+    const c = (v, e) => '<div role="listitem"><b>' + v + '</b><span>' + e + '</span></div>';
+    return '<h2 class="cinta">Tu avance</h2><div class="cifras cifras--4" role="list">' + c(MIRU.pct.curso() + ' %', 'del curso') + c(pasitos, 'pasitos') + c(sims.length, 'simulacros') + c(dom, 'flashcards') + '</div>' +
+      '<div class="tj"><h3>Por módulo</h3><div class="tablaWrap"><table class="t"><thead><tr><th>Módulo</th><th>Avance</th><th>Aciertos</th><th>Para repasar</th></tr></thead><tbody>' +
+      MIRU.modulosDe(K.bloque).map(m => { const l = d.lista.filter(x => x.modulo.id === m.id), n = l.reduce((s, x) => s + x.n, 0), ok = l.reduce((s, x) => s + x.ok, 0), r = MIRU.flashcards.pendientes(m.id).total;
+        return '<tr><td><a href="#/modulo/' + m.id + '">' + U.esc(m.nombre) + '</a></td><td>' + MIRU.pct.modulo(m.id).pct + ' %</td><td>' + (n ? Math.round(ok / n * 100) + ' %' : '—') + '</td><td>' + (r ? '<a href="#/repaso/' + m.id + '">' + r + '</a>' : '0') + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
+      (sims.length ? '<div class="tj"><h3>Tus simulacros</h3>' + (sims.length > 1 ? MIRU.evaluacion.grafico(sims) : '') + '<div class="tablaWrap"><table class="t"><thead><tr><th>Simulacro</th><th>Nota</th><th>Fecha</th><th></th></tr></thead><tbody>' +
+        sims.slice().reverse().slice(0, 20).map(x => '<tr><td>' + U.esc(MIRU.evaluacion.tituloClave(x.tipo)) + '</td><td>' + U.num(x.nota) + '</td><td>' + U.fechaCorta(x.fecha) + '</td><td><a href="#/resultado/' + U.esc(x.id) + '">Revisión</a></td></tr>').join('') + '</tbody></table></div></div>' : '');
+  }
 
   function detalle(c, abierta) {
     const t = temaDe(c), tid = t && t.id;
     const fall = P().falladas(c.clase.modulo).filter(r => { const q = MIRU.pregunta(r.id); return q && q.claseId === c.id; }).length;
     const hayCasos = tid && MIRU.clinicos && MIRU.clinicos.hay(tid);
-    return '<li><details class="con-d" id="con-' + c.id + '"' + (abierta ? ' open' : '') + '><summary><span class="con-f__t">' + (c.clase.numero ? c.clase.numero + '. ' : '') + U.esc(c.clase.nombre) + '<small>' + U.esc(c.modulo.nombre) + '</small></span>' +
+    return '<li><details class="con-d" id="con-' + c.id + '"' + (abierta ? ' open' : '') + '><summary><span class="con-f__t">' + (c.clase.numero ? c.clase.numero + '. ' : '') + U.esc(c.clase.nombre) + (c.modulo.nombre === c.clase.nombre ? '' : '<small>' + U.esc(c.modulo.nombre) + '</small>') + '</span>' +
       '<span class="con-f__p con-t--' + c.nivel + '">' + (c.nivel === 'sin' ? NOMBRE.sin : c.pct + ' %') + '</span>' + barra(c.pct, c.nivel) + '</summary><div class="con-d__c">' +
       (c.conceptos.length ? '<p class="con-d__k">Fallas en</p><ul class="con-chips">' + c.conceptos.slice(0, 5).map(x => '<li>' + U.esc(x) + '</li>').join('') + '</ul>' : '') +
       '<p class="con-d__k">De dónde sale</p><table class="con-o"><tbody>' + FUENTES.filter(f => c.f[f[0]]).map(f => { const x = c.f[f[0]], p = Math.round(x.ok / x.n * 100);
         return '<tr><th scope="row">' + f[1] + '</th><td>' + x.n + '</td><td>' + p + ' %</td></tr>'; }).join('') + '</tbody></table>' +
-      '<div class="tira">' + (fall ? '<a class="btn btn--sm btn--pri" href="#/reintentar/' + c.id + '">Repetir fallos (' + Math.min(fall, 20) + ')</a>' : '<a class="btn btn--sm btn--pri" href="#/practica/' + c.id + '">Practicar 10</a>') +
+      '<div class="tira">' + (fall ? '<a class="btn btn--sm btn--pri" href="#/reintentar/' + c.id + '">Responder de nuevo (' + Math.min(fall, 20) + ')</a>' : '<a class="btn btn--sm btn--pri" href="#/practica/' + c.id + '">Practicar 10</a>') +
       (tid ? '<a class="btn btn--sm" href="' + MIRU.rutaTema(tid) + '">Leer la clase</a>' : '') + (hayCasos ? '<a class="btn btn--sm" href="#/casos/' + tid + '">Casos clínicos</a>' : '') + '</div></div></details></li>';
   }
 
@@ -142,7 +149,8 @@
         niveles.filter(k => d.cuenta[k]).map(k => '<section class="grupo"><div class="grupo__cab"><h2 class="grupo__t con-t--' + k + '">' + NOMBRE[k] + '</h2></div><ul class="lista con-ld">' +
           d.lista.filter(c => c.nivel === k).map(c => detalle(c, c.id === claseId)).join('') + '</ul></section>').join('') +
         (est.length && !K.filtro ? '<section class="grupo"><div class="grupo__cab"><h2 class="grupo__t">ECOE, última nota</h2></div><ul class="lista">' + est.map(o => MIRU.vistas.fila({ href: '#/ecoe/' + o.e.id, t: U.esc(o.e.nombre), v: U.num(o.x.nota) + ' / 20' })).join('') + '</ul></section>' : '')
-        : MIRU.ui.vacio('grafico', 'Aún no hay respuestas', 'Responde un pasito o un simulacro y aquí verás en qué clases fallas más.'));
+        : MIRU.ui.vacio('grafico', 'Aún no hay respuestas', 'Responde un pasito o un simulacro y aquí verás en qué clases fallas más.')) +
+      avance(todo);
   };
   K.activar = function ($l, claseId) {
     $l.querySelectorAll('[data-con]').forEach(b => b.addEventListener('click', () => { K.filtro = b.dataset.con; $l.innerHTML = K.vista(); K.activar($l); const q = $l.querySelector('[data-con="' + K.filtro + '"]'); if (q) q.focus(); }));

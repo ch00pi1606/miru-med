@@ -61,10 +61,41 @@
       const hechos = i ? resueltos(temaId) : 0;
       const pes = (id, href, tx) => '<a class="seg__b' + (activa === id ? ' on' : '') + '" href="' + href + '"' + (activa === id ? ' aria-current="page"' : '') + '>' + tx + '</a>';
       return '<nav class="seg" aria-label="Secciones del tema">' +
-        pes('leccion', r ? MIRU.rutaTema(temaId) : '#/', '📖 Lección') +
-        (lee ? pes('lectura', '#/lectura/' + U.esc(temaId), '🖍️ Lectura') : '') +
+        (lee ? '<a class="seg__b' + (activa === 'leccion' || activa === 'lectura' ? ' on' : '') + '" href="' + (r ? MIRU.rutaTema(temaId) : '#/') + '"' + (activa === 'leccion' ? ' aria-current="page"' : '') + '>📖 Lección</a>'
+          : pes('leccion', r ? MIRU.rutaTema(temaId) : '#/', '📖 Lección')) +
         (i ? pes('casos', '#/casos/' + U.esc(temaId), '🩺 Casos <span class="seg__n">' + (hechos ? hechos + '/' : '') + i.n + '</span>') : '') +
-        '</nav>';
+        (MIRU.pasitos.banco(temaId).length ? pes('practicar', '#/pasito/' + U.esc(temaId), '👣 Practicar') : '') +
+        '</nav>' +
+        // Una sola lección con dos modos: completa, o solo leer y subrayar
+        (lee && (activa === 'leccion' || activa === 'lectura') ? '<div class="modo-lec" role="group" aria-label="Cómo quieres ver la lección">' +
+          '<a href="' + (r ? MIRU.rutaTema(temaId) : '#/') + '"' + (activa === 'leccion' ? ' aria-current="true"' : '') + '>Con preguntas</a>' +
+          '<a href="#/lectura/' + U.esc(temaId) + '"' + (activa === 'lectura' ? ' aria-current="true"' : '') + '>🖍️ Leer y subrayar</a></div>' : '');
+    },
+
+    /** Cuántos casos hay en total y cuántos resolvió. */
+    total() {
+      const ids = Object.keys(K.indice()).filter(t => K.hay(t) && MIRU.temaPorId(t));
+      return { temas: ids, n: ids.reduce((s, t) => s + K.hay(t).n, 0), hechos: ids.reduce((s, t) => s + resueltos(t), 0) };
+    },
+
+    /** Entrada general (#/casos): todos los casos del curso, por clase. */
+    portada() {
+      const V = MIRU.vistas, tot = K.total();
+      return '<header class="titulo-grande"><h1>Casos clínicos</h1><p>' + tot.n + ' pacientes para razonar paso a paso' + (tot.hechos ? ' · resolviste ' + tot.hechos : '') + '.</p></header>' +
+        '<div class="tira"><a class="btn btn--pri" href="#/caso/azar">🎲 Un caso al azar</a></div>' +
+        MIRU.datos.bloques.flatMap(b => MIRU.modulosDe(b.id)).map(m => {
+          const l = MIRU.temasDe(m.id).filter(x => K.hay(x.tema.id));
+          if (!l.length) return '';
+          const n = l.reduce((s, x) => s + K.hay(x.tema.id).n, 0);
+          return '<details class="acor cc-mod"><summary class="acor__b"><span>' + U.esc(m.nombre) + '</span><span class="cc-mod__n">' + n + ' casos</span></summary><div class="acor__c">' +
+            V.grupo('', l.map(x => { const h = resueltos(x.tema.id), k = K.hay(x.tema.id).n;
+              return V.fila({ href: '#/casos/' + x.tema.id, t: U.esc(U.sinNombres(x.tema.nombre)), v: h ? h + '/' + k : k }); }), { sinIco: true }) + '</div></details>';
+        }).join('');
+    },
+    /** Un tema al azar, de preferencia con casos sin resolver. */
+    temaAzar() {
+      const t = K.total().temas, pend = t.filter(x => resueltos(x) < K.hay(x).n), l = pend.length ? pend : t;
+      return l[Math.floor(Math.random() * l.length)] || null;
     },
 
     /* ----------------------------------------------------------- lista */
@@ -165,7 +196,7 @@
     const m = r && r.modulo, t = r && r.tema, c = r && r.clase;
     return '<header class="cab-pag cab-pag--tema" data-color="' + U.esc(m ? m.color : 'lila') + '">' +
       '<div class="cab-pag__t"><p class="cab-pag__sup">' + (m ? '<a href="#/modulo/' + U.esc(m.id) + '">' + U.esc(m.nombre) + '</a>' : '') +
-      (c ? ' · Clase ' + (c.numero || '') : '') + '</p>' +
+      (c ? ' · ' + U.esc(U.nClase(c)) : '') + '</p>' +
       '<h1>' + U.esc(t ? t.nombre : 'Casos clínicos') + '</h1></div></header>' + K.pestanas(temaId, 'casos');
   }
 

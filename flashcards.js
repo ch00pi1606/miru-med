@@ -166,14 +166,29 @@
         _ctx: { temaId: p.temaId, moduloId: p.moduloId }
       });
     });
-    // Cortos guardados (solo en el mazo general, no tienen módulo)
-    if (!moduloId) Object.entries(P.todo().cortos || {}).forEach(([id, c]) => {
+    return cartas;
+  };
+
+  /** Cortos que el alumno guardó: no son errores, van en su propia baraja. */
+  CIRUGIA.flashcards.mazoGuardados = function () {
+    const P = CIRUGIA.progreso, est = P.todo().flashcards || {}, cartas = [];
+    Object.entries(P.todo().cortos || {}).forEach(([id, c]) => {
       if (!c || !c.g || !c.f) return;
       const fid = 'c:' + id, e = est[fid];
       if (e && e.estado === 'se' && e.ts >= c.ts) return;
       cartas.push({ id: fid, origen: 'corto', tema: c.tema || 'Cortos', frente: String(c.f), reverso: String(c.r || ''), _ctx: {} });
     });
     return cartas;
+  };
+
+  /** Lo pendiente de «Para repasar»: preguntas falladas y flashcards difíciles.
+      Es la ÚNICA cuenta: portada, menú, gato y página muestran la misma. */
+  CIRUGIA.flashcards.pendientes = function (moduloId) {
+    const preguntas = CIRUGIA.progreso.falladas(moduloId).length;
+    const tarjetas = CIRUGIA.flashcards.mazoErrores(moduloId).filter(c => c.origen !== 'pregunta').length;
+    const partes = [preguntas ? preguntas + ' pregunta' + (preguntas === 1 ? ' fallada' : 's falladas') : '',
+      tarjetas ? tarjetas + ' flashcard' + (tarjetas === 1 ? ' difícil' : 's difíciles') : ''].filter(Boolean);
+    return { preguntas, tarjetas, total: preguntas + tarjetas, texto: partes.join(' y ') };
   };
 
 })(window);

@@ -28,7 +28,7 @@
     const p = String(ruta).replace(/^#\//, '').split('/');
     try {
       if (p[0] === 'tema' && p[3]) { const r = MIRU.temaPorId(p[3]); if (r) return r.tema.nombre; }
-      if (p[0] === 'clase' && p[2]) { const c = MIRU.clase(p[2]); if (c) return 'Clase ' + (c.numero || ''); }
+      if (p[0] === 'clase' && p[2]) { const c = MIRU.clase(p[2]); if (c) return U.nClase(c); }
       if (p[0] === 'modulo' && p[1]) { const m = MIRU.modulo(p[1]); if (m) return m.nombre; }
       if (p[0] === 'bloque' && p[1]) { const b = MIRU.bloque(p[1]); if (b) return b.nombre; }
       if ((p[0] === 'casos' || p[0] === 'caso' || p[0] === 'lectura') && p[1]) { const r = MIRU.temaPorId(p[1]); if (r) return r.tema.nombre; }
@@ -36,16 +36,15 @@
       if ((p[0] === 'practica-tema' || p[0] === 'practica') && p[1]) { const r = MIRU.temaPorId(p[1]); const c = MIRU.clase(p[1]); return 'Práctica · ' + (r ? r.tema.nombre : c ? c.nombre : ''); }
       if (p[0] === 'oral' && p[1]) { const m = MIRU.modulo(p[1]); if (m) return 'Oral · ' + m.nombre; }
       if (p[0] === 'resultado') return 'Resultado';
-      if (p[0] === 'flashcards') return 'Flashcards';
-      if (p[0] === 'repaso') return 'Necesitas repasar';
+      if (p[0] === 'flashcards') return p[1] === 'dificiles' ? 'Para repasar' : 'Flashcards';
+      if (p[0] === 'repaso') return 'Para repasar';
       if (/^simulacro/.test(p[0])) return 'Simulacro';
       if (p[0] === 'resumenes' && p[1] && MIRU.modulo(p[1])) return 'Súper resumen · ' + MIRU.modulo(p[1]).nombre;
-      if (p[0] === 'flashcards' && p[1] === 'dificiles') return 'Mazo de errores';
       if (p[0] === 'ecoe' && p[1] === 'especialidades') return 'ECOE Especialidades';
       if (p[0] === 'ecoe' && p[1]) { const e = MIRU.estacionEcoe(p[1]); if (e) return 'ECOE · ' + e.nombre; }
     } catch (e) { /* contenido aún no cargado */ }
-    const fijas = { '': 'Mi semestre', cursos: 'Cursos', simulacros: 'Simulacros', repaso: 'Necesitas repasar', flashcards: 'Flashcards',
-      estadisticas: 'Estadísticas', perfil: 'Mi perfil', admin: 'Administración', sugerir: 'Sugerir una mejora', reintentar: 'Reintento', ecoe: 'ECOE Generalidades', buscar: 'Buscar', notas: 'Mis notas', metas: 'Metas', resumenes: 'Súper resúmenes', pregunta: 'Pregunta del banco' };
+    const fijas = { '': 'Mi semestre', cursos: 'Cursos', simulacros: 'Evaluar', casos: 'Casos clínicos', subrayados: 'Mis subrayados', ajustes: 'Ajustes', conocimiento: 'Tu conocimiento', guias: 'Guías de procedimientos', repaso: 'Para repasar', flashcards: 'Flashcards',
+      estadisticas: 'Tu conocimiento', perfil: 'Mi perfil', admin: 'Administración', sugerir: 'Sugerir una mejora', reintentar: 'Reintento', ecoe: 'ECOE Generalidades', buscar: 'Buscar', notas: 'Mis notas', metas: 'Metas', resumenes: 'Súper resúmenes', pregunta: 'Pregunta del banco' };
     return fijas[p[0] || ''] || '';
   }
 

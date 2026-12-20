@@ -258,8 +258,8 @@
     $l.innerHTML = lista.map((c, i) => tarjeta(c, i, !!(est[c.id] && est[c.id].g))).join('') +
       '<article class="corto corto--fin" data-i="' + lista.length + '"><div class="corto__cont">' +
       (todos
-        ? '<h2 class="corto__t">¡Llegaste al final!</h2><p>' + manana + ' Lo que guardaste está en tu mazo de repaso.</p>' +
-          '<a class="btn btn--pri" href="#/flashcards/dificiles/todas">Ir al mazo de repaso</a>'
+        ? '<h2 class="corto__t">¡Llegaste al final!</h2><p>' + manana + ' Lo que guardaste está en «Para repasar».</p>' +
+          '<a class="btn btn--pri" href="#/flashcards/guardados/todas">Ver los que guardé</a>'
         : lista.length
           ? '<h2 class="corto__t">¡Llegaste al final!</h2><p>Terminaste los de hoy. ' + manana + ' Los que ya viste no vuelven a salir, pero puedes repasarlos cuando quieras.</p>' + verTodos
           : '<h2 class="corto__t">Ya viste todos los de hoy</h2><p>' + manana + ' Si quieres repasar, puedes volver a ver los que ya viste.</p>' + verTodos) +
@@ -395,8 +395,8 @@
         b.setAttribute('aria-pressed', String(ya));
         b.querySelector('span').textContent = ya ? 'Guardado' : 'Guardar';
         P().guardarCorto(c.id, ya ? tarjetaMazo(c) : null);
-        if (ya) { sonar('guarda'); miru.decir('Lo guardé en tu mazo de repaso.', 'completado'); }
-        else miru.decir('Listo, lo quité del mazo.');
+        if (ya) { sonar('guarda'); miru.decir('Lo guardé en «Para repasar».', 'completado'); }
+        else miru.decir('Listo, ya no está guardado.');
       }
     });
 

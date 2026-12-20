@@ -1,0 +1,59 @@
+/* miru · orden de pantallas: lupa en las pestañas, modos de la lección,
+   «Para repasar», filas con botones y el gato flotante en la cabecera */
+.titulo-raiz { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.titulo-raiz > div { min-width: 0; }
+.titulo-raiz__lupa { display: none; }
+@media (max-width: 900px) {
+  .titulo-raiz__lupa { display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; background: var(--hoja); box-shadow: var(--sombra); }
+}
+
+.modo-lec { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 18px; }
+.modo-lec a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linea-fuerte); background: var(--hoja); color: var(--tinta); font-size: .9rem; font-weight: 500; text-decoration: none !important; }
+.modo-lec a[aria-current] { border-color: var(--acento); background: var(--acento-suave); color: var(--acento); font-weight: 600; }
+.relac { margin: 0 0 14px; font-size: .9375rem; }
+
+.rep-bts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 560px; margin: 0 0 22px; }
+.rep-bts .btn { flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 60px; text-align: center; text-decoration: none; }
+.rep-bts small { font-weight: 400; font-size: .8125rem; opacity: .85; }
+.rep-bts .btn:only-child { grid-column: 1 / -1; }
+
+.fila--bts { cursor: default; }
+.fila--bts:hover, .fila--bts:active { background: transparent; }
+.fila__bts { display: flex; gap: 8px; flex: 0 0 auto; }
+.fila__bts .btn { min-height: 40px; text-decoration: none; }
+.lista > .fila--bts { margin: 0; }
+
+.cifras--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.novedades summary { cursor: pointer; min-height: 28px; }
+.fecha-ini h2 { margin: 0 0 4px; font-size: 1.0625rem; }
+.fecha-ini input { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--linea-fuerte); background: var(--hoja); color: var(--tinta); font: inherit; }
+.msub h3 { margin: 0 0 8px; } .msub ul { margin: 0; } .msub li { margin: 0 0 8px; line-height: 1.5; }
+.cc-mod__n { margin-left: auto; font-size: .875rem; font-weight: 500; color: var(--tinta-suave); }
+.cc-mod .acor__b::after { margin-left: 8px; }
+.cc-mod .acor__c { padding: 0; } .cc-mod .grupo { margin: 0; } .cc-mod .lista { box-shadow: none; border-radius: 0; }
+.ecoe-est__g { margin: 8px 0 0; font-size: .875rem; }
+.tj__meta { margin: 0; }
+
+/* El gato flotante va en la cabecera, no encima del texto */
+@media (max-width: 900px) {
+  .mgf { top: calc(max(4px, env(safe-area-inset-top)) + 1px); right: 104px; bottom: auto; flex-direction: column-reverse; align-items: flex-end; }
+  .mgf__gato { width: 38px; height: 38px; padding: 3px; box-shadow: none; display: grid; place-items: center; }
+  .mgf__gato .gato { width: 32px; height: 32px; }
+  .mgf__n { min-width: 17px; height: 17px; padding: 0 4px; font-size: .625rem; top: -3px; right: -5px; }
+  .mgf__globo { margin-right: -88px; border-radius: 18px 6px 18px 18px; }
+  body.con-gato .cabecera__d { padding-left: 48px; }
+  body.con-gato .principal { padding-bottom: 0; }
+  .mgf--raiz { position: absolute; top: max(20px, calc(env(safe-area-inset-top) + 14px)); right: 70px; }
+  .mgf--raiz .mgf__gato { width: 44px; height: 44px; }
+  .mgf--raiz .mgf__globo { margin-right: -54px; }
+  body.con-gato.raiz .titulo-raiz > div { padding-right: 52px; }
+}
+@media print { .modo-lec, .titulo-raiz__lupa, .mgf { display: none !important; } }
+
+/* El dibujo del gato no ensancha la página */
+.mgf__gato .gato { overflow: hidden; }
+/* En computadora los botones de cada fila no quedan debajo del gato */
+@media (min-width: 901px) { .lista > .fila--bts { padding-right: 92px; } }
+/* La animación de entrada no mueve la página de lado */
+.principal { overflow-x: clip; }
+a.metas__tarjeta:hover { text-decoration: none; }

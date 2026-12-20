@@ -63,9 +63,9 @@
   }
 
   /* ======================================== listas agrupadas (estilo iOS) */
-  const ICONO_MODULO = { oncologia: 'cinta', anestesiologia: 'aire', traumatologia: 'hueso', pediatria: 'nino' };
+  const ICONO_MODULO = { oncologia: 'cinta', anestesiologia: 'aire', traumatologia: 'hueso', pediatria: 'nino', 'gen-anatomia': 'persona' };
   function icoModulo(m, k) {
-    if (m.bloque === 'generalidades') return '<span class="fila__ico" data-color="' + U.esc(m.color) + '" aria-hidden="true">' + (k + 1) + '</span>';
+    if (m.bloque === 'generalidades' && !m.transversal) return '<span class="fila__ico" data-color="' + U.esc(m.color) + '" aria-hidden="true">' + (k + 1) + '</span>';
     return '<span class="fila__ico" data-color="' + U.esc(m.color) + '" aria-hidden="true">' + MIRU.icono(ICONO_MODULO[m.id] || 'libro') + '</span>';
   }
   /** Una fila: { href, ico (html), t (html), s, v (html), dest } */
@@ -88,7 +88,8 @@
     const clases = MIRU.clasesDe(m.id);
     const con = clases.filter(MIRU.claseConContenido);
     const hechas = clases.filter(c => MIRU.claseConContenido(c) && MIRU.pct.clase(c).pct >= 80).length;
-    const actual = m.bloque === 'generalidades' && sem === k + 1;
+    const actual = m.bloque === 'generalidades' && !m.transversal && sem === k + 1;
+    if (m.transversal) return fila({ href: ruta.modulo(m.id), ico: icoModulo(m, k), t: U.esc(m.nombre), s: U.esc(m.resumen || ''), v: con.length ? MIRU.pct.modulo(m.id).pct + ' %' : '' });
     const sub = !con.length ? 'En preparación'
       : hechas + ' de ' + clases.length + ' clases' + (con.length < clases.length ? ' · ' + (clases.length - con.length) + ' en preparación' : '');
     return fila({ href: ruta.modulo(m.id), ico: icoModulo(m, k), t: U.esc(m.nombre) + (actual ? ' <span class="pildora">Esta semana</span>' : ''),
@@ -98,17 +99,24 @@
   function textoGuardado() {
     const AL = MIRU.almacen;
     if (AL.modo === 'supabase' && AL.cuenta()) return 'Tu avance se guarda aquí y se sincroniza con tu cuenta miru.';
-    return 'Tu avance se guarda en este dispositivo. Respaldos y perfiles en <a href="#/perfil">Mi perfil</a>.';
+    return 'Tu avance se guarda en este dispositivo. Respaldos y perfiles en <a href="#/ajustes">Ajustes</a>.';
   }
+
+  /** Título de las 4 pestañas: en celular lleva la lupa al lado. */
+  const tituloRaiz = (t, p) => '<header class="titulo-grande titulo-raiz"><div><h1>' + t + '</h1>' + (p ? '<p>' + p + '</p>' : '') + '</div>' +
+    '<a class="btn btn--icono titulo-raiz__lupa" href="#/buscar" aria-label="Buscar">' + MIRU.icono('lupa') + '</a></header>';
+  const insignia = n => n ? '<span class="insignia">' + n + '</span>' : '';
+  const filaRepasar = () => { const r = MIRU.flashcards.pendientes();
+    return fila({ href: '#/repaso', ico: icoFijo('repetir', 'rosa'), t: 'Para repasar', s: r.total ? r.texto : 'Nada pendiente por ahora', v: insignia(r.total) }); };
+  /** Semanas de Generalidades (sin el módulo de Anatomía, que es de todo el curso). */
+  const semanas = () => MIRU.modulosDe('generalidades').filter(m => !m.transversal);
 
   /* ================================================================ INICIO */
   V.inicio = function () {
     const per = P().perfilActivo();
-    const pct = MIRU.pct.curso();
-    const pasitos = new Set(P().pasitos().filter(x => x.aprobado).map(x => x.temaId)).size;
-    const sims = P().simulacros().length;
     const sem = semanaActual();
     const uv = P().todo().ultimaVisita;
+    const E = MIRU.evaluacion;
     let seguir = '';
     if (uv && uv.ruta && /^#\/tema\//.test(uv.ruta)) {
       const r = MIRU.temaPorId(uv.ruta.split('/')[4]);
@@ -122,47 +130,24 @@
       }
     }
     const nov = MIRU.contenido.nuevas.length
-      ? '<div class="nota-cinta" role="status"><strong>Novedades en miru:</strong><ul>' + MIRU.contenido.nuevas.map(x => '<li>' + U.md(x) + '</li>').join('') + '</ul>' +
-        '<button class="enlace" data-acc="visto-novedades" type="button">Entendido</button></div>'
+      ? '<details class="nota-cinta novedades"><summary><strong>Novedades en miru</strong> (' + MIRU.contenido.nuevas.length + ')</summary><ul>' + MIRU.contenido.nuevas.map(x => '<li>' + U.md(x) + '</li>').join('') + '</ul>' +
+        '<button class="enlace" data-acc="visto-novedades" type="button">Entendido</button></details>'
       : '';
 
-    const gen = MIRU.modulosDe('generalidades');
-    const esp = MIRU.modulosDe('especialidades');
-    const fall = P().falladas().length;
-    const dificiles = MIRU.flashcards.mazoErrores().length;
-    const E = MIRU.evaluacion;
-    const ultima = clave => { const h = P().simulacros(clave); return h.length ? U.num(h[h.length - 1].nota) : ''; };
-    const histEsp = P().simulacros('especialidades');
+    const floja = MIRU.conocimiento.masFloja();
+    const hoy = [filaRepasar()];
+    if (floja) hoy.push(fila({ href: '#/conocimiento/' + floja.id, ico: icoFijo('grafico', 'azul'), t: 'Tu clase más floja', s: U.esc(U.sinNombres(floja.clase.nombre)), v: floja.pct + ' %' }));
+    hoy.push(fila({ href: '#/cortos', ico: icoFijo('play', 'lila'), t: 'Cortos', s: 'Repaso rápido deslizando. 3 nuevos cada día', v: nuevosCortos() }));
 
-    const evaluar = [fila({ href: '#/simulacro/especialidades', ico: icoFijo('reloj'), t: 'Simulacro de Especialidades', s: '40 preguntas · ' + E.TIPOS.especialidades.minutos + ' min', v: ultima('especialidades') })];
-    if (E.disponible('generalidades')) evaluar.push(fila({ href: '#/simulacro/generalidades', ico: icoFijo('reloj', 'lila'), t: 'Simulacro de Generalidades', s: E.TIPOS.generalidades.total + ' preguntas · ' + E.TIPOS.generalidades.minutos + ' min', v: ultima('generalidades') }));
-    const mSem = sem && gen[sem - 1];
-    if (mSem && E.disponible('semanal:' + mSem.id)) evaluar.push(fila({ href: '#/simulacro/semanal/' + mSem.id, ico: icoFijo('reloj', 'lila'), t: 'Examen semanal · ' + mSem.nombre, s: '50 preguntas · 25 min', v: ultima('semanal:' + mSem.id) }));
-    evaluar.push(fila({ href: '#/simulacros', ico: icoFijo('cuadricula', 'pizarra'), t: 'Todos los simulacros', s: 'Exámenes semanales y repasos de 10 preguntas' }));
+    const mSem = sem && semanas()[sem - 1];
+    const estaSemana = mSem ? grupo('Esta semana', [filaModulo(mSem, sem - 1, 0)].concat(E.disponible('semanal:' + mSem.id)
+      ? [fila({ href: '#/simulacro/semanal/' + mSem.id, ico: icoFijo('reloj', 'lila'), t: 'Examen de la semana', s: '50 preguntas · 25 min, como el test del viernes' })] : [])) : '';
+    const pideFecha = !P().perfil('inicioGeneralidades')
+      ? '<section class="tj fecha-ini"><h2>¿Qué día empezaste Generalidades?</h2><p class="nota">Con la fecha, miru te muestra aquí la semana en la que vas y su examen.</p>' +
+        '<input type="date" data-campo="inicioGeneralidades" aria-label="Inicio de Generalidades"></section>' : '';
 
-    return '<header class="titulo-grande"><h1>Mi semestre</h1>' +
-      '<p>' + U.esc(MIRU.datos.curso.nombre) + (sem ? ' · semana ' + sem : '') + (per && per.nombre ? ' · ' + U.esc(per.nombre) : '') + '</p></header>' +
-      nov + seguir + (MIRU.metas ? MIRU.metas.tarjeta() : '') +
-      '<div class="cifras" role="list">' +
-      '<div role="listitem"><b>' + pct + ' %</b><span>del curso</span></div>' +
-      '<div role="listitem"><b>' + pasitos + '</b><span>pasito' + (pasitos === 1 ? '' : 's') + '</span></div>' +
-      '<div role="listitem"><b>' + sims + '</b><span>simulacro' + (sims === 1 ? '' : 's') + '</span></div></div>' +
-
-      (gen.length ? grupo('Generalidades', gen.map((m, k) => filaModulo(m, k, sem)), {
-        enlace: '<a class="grupo__enlace" href="#/bloque/generalidades">Ver por clase</a>',
-        pie: sem ? '' : 'Pon la fecha de inicio de Generalidades en <a href="#/perfil">Mi perfil</a> para que miru marque tu semana.' }) : '') +
-      (esp.length ? grupo('Especialidades', esp.map((m, k) => filaModulo(m, k, sem))) : '') +
-      grupo('Evaluarse', evaluar) +
-      (histEsp.length ? '<div class="tarjeta tarjeta--grafico"><h2>Tus simulacros de Especialidades</h2>' + E.grafico(histEsp) + '</div>' : '') +
-      grupo('Para hoy', [
-        fila({ href: '#/repaso', ico: icoFijo('repetir', 'rosa'), t: 'Necesitas repasar', s: fall ? 'Preguntas cuyo último intento fue incorrecto' : 'No tienes preguntas falladas pendientes', v: fall ? '<span class="insignia">' + fall + '</span>' : '' }),
-        fila({ href: '#/flashcards/dificiles/todas', ico: icoFijo('tarjetas', 'amarillo'), t: 'Mazo de errores', s: dificiles ? 'Tus flashcards difíciles y las preguntas que fallaste, en tarjetas' : 'Sin errores pendientes por ahora', v: dificiles || '' }),
-        fila({ href: '#/resumenes', ico: icoFijo('chispa', 'lila'), t: 'Súper resúmenes', s: 'Lo esencial de cada tema, para leer rápido' }),
-        fila({ href: '#/cortos', ico: icoFijo('play', 'rosa'), t: 'Cortos', s: 'Preguntas rápidas, datos curiosos y errores frecuentes, deslizando. 3 nuevos cada día', v: nuevosCortos() }),
-        fila({ href: '#/guias', ico: icoFijo('pasos', 'azul'), t: 'Guías de procedimientos', s: 'Intubación, sondas, suturas, lavado y más, paso a paso con imágenes' }),
-        fila({ href: '#/buscar', ico: icoFijo('lupa', 'azul'), t: 'Buscar', s: 'Encuentra un tema, un dato o una estación ECOE' })
-      ]) +
-      grupo('', [fila({ href: '#/sugerir', ico: icoFijo('burbuja', 'verde'), t: 'Sugerir una mejora', s: '¿Qué cambiarías de miru? Cuéntaselo a la administradora' })], { pie: textoGuardado() });
+    return tituloRaiz('Mi semestre', U.esc(MIRU.datos.curso.nombre) + (sem ? ' · semana ' + sem : '') + ' · ' + MIRU.pct.curso() + ' % del curso' + (per && per.nombre ? ' · ' + U.esc(per.nombre) : '')) +
+      seguir + (MIRU.metas ? MIRU.metas.tarjeta() : '') + grupo('Para hoy', hoy) + estaSemana + pideFecha + nov;
   };
 
   // Insignia rosa con los cortos que aún no viste (si ya se cargaron)
@@ -174,32 +159,19 @@
   /* ================================================================ CURSOS */
   V.cursos = function () {
     const sem = semanaActual();
-    const fall = P().falladas().length;
-    const admin = MIRU.admin && MIRU.admin.activo();
-    const nuevas = (MIRU.sugerencias && MIRU.sugerencias.nuevas) || 0;
-    return '<header class="titulo-grande"><h1>Cursos</h1><p>' + U.esc(MIRU.datos.curso.nombre) +
-      (MIRU.datos.curso.subtitulo ? ' · ' + U.esc(MIRU.datos.curso.subtitulo) : '') + '</p></header>' +
+    const nSub = MIRU.lectura.conSubrayados().reduce((s, x) => s + x.subs.length, 0);
+    return tituloRaiz('Cursos', U.esc(MIRU.datos.curso.nombre) + (MIRU.datos.curso.subtitulo ? ' · ' + U.esc(MIRU.datos.curso.subtitulo) : '')) +
       MIRU.datos.bloques.map(b => {
         const mods = MIRU.modulosDe(b.id);
         if (!mods.length) return '';
         return grupo(b.nombre, mods.map((m, k) => filaModulo(m, k, sem)),
           { enlace: b.id === 'generalidades' ? '<a class="grupo__enlace" href="#/bloque/' + b.id + '">Ver por clase</a>' : '' });
       }).join('') +
-      grupo('Evaluación y repaso', [
-        fila({ href: '#/simulacros', ico: icoFijo('reloj'), t: 'Simulacros', s: 'Especialidades, Generalidades y repasos cortos' }),
-        fila({ href: '#/guias', ico: icoFijo('pasos', 'azul'), t: 'Guías de procedimientos', s: 'Paso a paso, con una imagen en cada paso' }),
-        fila({ href: '#/repaso', ico: icoFijo('repetir', 'rosa'), t: 'Necesitas repasar', v: fall ? '<span class="insignia">' + fall + '</span>' : '' }),
-        fila({ href: '#/flashcards/dificiles/todas', ico: icoFijo('tarjetas', 'amarillo'), t: 'Mazo de errores' }),
-        fila({ href: '#/resumenes', ico: icoFijo('chispa', 'lila'), t: 'Súper resúmenes' }),
-        fila({ href: '#/cortos', ico: icoFijo('play', 'rosa'), t: 'Cortos', s: 'Repaso rápido deslizando. Los que ya viste no vuelven a salir', v: nuevosCortos() }),
-        fila({ href: '#/buscar', ico: icoFijo('lupa', 'azul'), t: 'Buscar' }),
-        fila({ href: '#/notas', ico: icoFijo('diana', 'verde'), t: 'Mis notas', s: 'Cuánto te falta para aprobar el curso' }),
-        fila({ href: '#/metas', ico: icoFijo('chispa', 'amarillo'), t: 'Metas', s: 'Tu meta diaria, tu racha y el recordatorio' })
-      ]) +
-      grupo('Tú', [
-        fila({ href: '#/estadisticas', ico: icoFijo('grafico', 'azul'), t: 'Estadísticas' }),
-        fila({ href: '#/sugerir', ico: icoFijo('burbuja', 'verde'), t: 'Sugerir una mejora' })
-      ].concat(admin ? [fila({ href: '#/admin', ico: icoFijo('herramienta', 'durazno'), t: 'Administración', v: nuevas ? '<span class="insignia">' + nuevas + '</span>' : '' })] : []));
+      grupo('Para estudiar', [
+        fila({ href: '#/resumenes', ico: icoFijo('bombilla', 'amarillo'), t: 'Súper resúmenes', s: 'Cada tema en una página' }),
+        fila({ href: '#/guias', ico: icoFijo('pasos', 'azul'), t: 'Guías de procedimientos', s: 'Intubación, sondas, suturas y más, paso a paso' }),
+        fila({ href: '#/subrayados', ico: icoFijo('lapiz', 'verde'), t: 'Mis subrayados', s: nSub ? 'Todo lo que marcaste, junto' : 'Marca lo importante de un tema y míralo aquí', v: nSub || '' })
+      ]);
   };
 
   /* ================================================================ BLOQUE */
@@ -211,7 +183,7 @@
     return '<header class="cab-pag" data-color="' + U.esc(b.color) + '">' + U.anillo(MIRU.pct.bloque(id), 70) +
       '<div><h1>' + U.esc(b.nombre) + '</h1><p class="nota">' + U.esc(b.descripcion || '') + '</p></div></header>' +
       '<div class="planificador ' + (id === 'generalidades' ? 'planificador--semanas' : 'planificador--4') + '">' +
-      mods.map((m, k) => columnaModulo(m, id === 'generalidades' ? { actual: sem === k + 1 } : {})).join('') + '</div>';
+      mods.map((m, k) => columnaModulo(m, m.transversal ? { sub: MIRU.temasDe(m.id).length + ' temas' } : id === 'generalidades' ? { actual: sem === k + 1 } : {})).join('') + '</div>';
   };
 
   /* ================================================================ MÓDULO */
@@ -225,16 +197,16 @@
     return '<header class="cab-pag" data-color="' + U.esc(m.color) + '">' + U.anillo(p.pct, 70) +
       '<div class="cab-pag__t"><p class="cab-pag__sup">' + U.esc((MIRU.bloque(m.bloque) || {}).nombre || '') + '</p>' +
       '<h1>' + U.esc(m.nombre) + '</h1>' +
-      '<p class="nota">' + clases.length + ' clases · ' + MIRU.temasDe(m.id).length + ' temas · ' + MIRU.preguntasDeModulo(m.id).length + ' preguntas</p></div>' +
+      '<p class="nota">' + (clases.length > 1 ? clases.length + ' clases · ' : '') + MIRU.temasDe(m.id).length + ' temas · ' + MIRU.preguntasDeModulo(m.id).length + ' preguntas</p></div>' +
       '<div class="tira">' +
-      (!esEsp && MIRU.evaluacion.disponible('semanal:' + m.id) ? '<button class="btn" data-ir="#/simulacro/semanal/' + m.id + '" type="button">📝 Examen semanal (50 · 25 min)</button>' : '') +
-      (nSim >= 5 ? '<button class="btn" data-ir="#/simulacro/rotacion/' + m.id + '" type="button">⏱ ' + (esEsp ? 'Repaso de la rotación' : 'Repaso de la semana') + ' (10 · 10 min)</button>' : '') +
-      '<button class="btn" data-ir="#/repaso/' + m.id + '" type="button">🔁 Errores</button>' +
+      (!esEsp && !m.transversal && MIRU.evaluacion.disponible('semanal:' + m.id) ? '<button class="btn" data-ir="#/simulacro/semanal/' + m.id + '" type="button">📝 Examen semanal (50 · 25 min)</button>' : '') +
+      (nSim >= 5 ? '<button class="btn" data-ir="#/simulacro/rotacion/' + m.id + '" type="button">⏱ ' + (esEsp ? 'Repaso de la rotación' : m.transversal ? 'Repaso' : 'Repaso de la semana') + ' (10 · 10 min)</button>' : '') +
+      '<button class="btn" data-ir="#/repaso/' + m.id + '" type="button">🔁 Para repasar</button>' +
       (MIRU.temasDe(m.id).some(x => MIRU.estudio.conResumen(x.tema)) ? '<button class="btn" data-ir="#/resumenes/' + m.id + '" type="button">⚡ Súper resumen</button>' : '') +
       (m.oral ? '<button class="btn" data-ir="#/oral/' + m.id + '" type="button">🎤 Simulacro oral</button>' : '') +
       '</div></header>' +
       (m.nota ? '<div class="nota-cinta">' + U.md(m.nota) + '</div>' : '') +
-      '<h2 class="cinta">Clases</h2>' + clases.map(c => tarjetaClase(m, c)).join('');
+      '<h2 class="cinta">' + (m.transversal ? 'Temas' : 'Clases') + '</h2>' + clases.map(c => tarjetaClase(m, c)).join('');
   };
 
   function tarjetaClase(m, c) {
@@ -243,20 +215,25 @@
     const temas = c.temas || [];
     return '<div class="tj tj--pl clase-tj' + (con ? '' : ' clase-tj--vacia') + '" data-color="' + U.esc(m.color) + '">' +
       '<button class="tj__cab" data-ir="' + (temas.length === 1 ? ruta.tema(m.id, c.id, temas[0].id) : ruta.clase(m.id, c.id)) + '" type="button">' +
-      '<span class="eti eti--brand">Clase ' + (c.numero || '') + '</span>' +
+      '<span class="eti eti--brand">' + U.esc(U.nClase(c)) + '</span>' +
       '<span class="tj__tit">' + U.esc(c.nombre) + '</span>' +
       (con ? '<strong class="tj__pc">' + p.pct + '%</strong>' : '<span class="eti eti--neu">En preparación</span>') + '</button>' +
       (con ? '<div class="tj__barra">' + U.barra(p.pct, true) + '</div>' : '') +
-      '<div class="tj__cue">' +
+      // Con un solo tema, la tarjeta ya es el tema: no se repite debajo
+      '<div class="tj__cue">' + (temas.length === 1 ? (con ? '<p class="nota tj__meta">' + metaTema(temas[0]) + ' ' + huellaTema(temas[0]) + '</p>' : '') :
       '<div class="temas-lista">' + temas.map(t => {
         const i = MIRU.inventarioTema(t);
         const pt = MIRU.pct.tema(c, t);
         const algo = i.laminas || i.secciones || i.preguntas || i.flashcards;
         return '<button class="op tema-op" data-ir="' + ruta.tema(m.id, c.id, t.id) + '" type="button"' + (algo ? '' : ' disabled') + '>' +
           '<span class="op__t"><strong>' + U.esc(t.nombre) + '</strong> ' + U.etiquetaPrioridad(t.prioridad) +
-          '<span class="tema-op__meta">' + [i.laminas ? i.laminas + ' láminas' : '', i.secciones ? 'lección' : '', i.preguntas ? i.preguntas + ' preguntas' : '', i.flashcards ? i.flashcards + ' flashcards' : ''].filter(Boolean).join(' · ') + '</span></span>' +
+          '<span class="tema-op__meta">' + metaTema(t) + '</span></span>' +
           (algo ? huellaTema(t) + '<span class="tema-op__pc">' + pt.pct + '%</span>' : '') + '</button>';
-      }).join('') + '</div></div></div>';
+      }).join('') + '</div>') + '</div></div>';
+  }
+  function metaTema(t) {
+    const i = MIRU.inventarioTema(t), cc = MIRU.clinicos && MIRU.clinicos.hay(t.id);
+    return [i.laminas ? i.laminas + ' láminas' : '', i.secciones ? 'lección' : '', i.preguntas ? i.preguntas + ' preguntas' : '', i.flashcards ? i.flashcards + ' flashcards' : '', cc ? cc.n + ' casos' : ''].filter(Boolean).join(' · ');
   }
 
   /* ================================================================= CLASE */
@@ -267,7 +244,7 @@
     const p = MIRU.pct.clase(c);
     const nClase = MIRU.preguntasDeClase(c.id).length;
     return '<header class="cab-pag" data-color="' + U.esc(m.color) + '">' + U.anillo(p.pct, 64) +
-      '<div class="cab-pag__t"><p class="cab-pag__sup">' + U.esc(m.nombre) + ' · Clase ' + (c.numero || '') + '</p>' +
+      '<div class="cab-pag__t"><p class="cab-pag__sup">' + U.esc(m.nombre) + ' · ' + U.esc(U.nClase(c)) + '</p>' +
       '<h1>' + U.esc(c.nombre) + '</h1>' + (c.subtitulo ? '<p class="nota">' + U.esc(c.subtitulo) + '</p>' : '') +
       '</div></header>' +
       (c.objetivos && c.objetivos.length
@@ -318,13 +295,14 @@
     const cuerpo =
       '<header class="cab-pag cab-pag--tema" data-color="' + U.esc(m.color) + '">' +
       '<div class="cab-pag__t"><p class="cab-pag__sup"><a href="' + ruta.modulo(m.id) + '">' + U.esc(m.nombre) + '</a> · ' +
-      ((c.temas || []).length > 1 ? '<a href="' + ruta.clase(m.id, c.id) + '">Clase ' + (c.numero || '') + '</a>' : 'Clase ' + (c.numero || '')) + '</p>' +
+      ((c.temas || []).length > 1 ? '<a href="' + ruta.clase(m.id, c.id) + '">' + U.esc(U.nClase(c)) + '</a>' : U.esc(U.nClase(c))) + '</p>' +
       '<h1>' + U.esc(t.nombre) + '</h1>' +
       (t.subtitulo ? '<p class="nota">' + U.md(t.subtitulo) + '</p>' : '') +
       '<div class="tira">' + U.etiquetaPrioridad(t.prioridad) + (t.tiempo ? '<span class="eti eti--neu">⏱ ' + U.esc(t.tiempo) + '</span>' : '') +
       huellaTema(t) + '</div></div>' +
       U.anillo(pt.pct, 60) + '</header>' +
       (MIRU.clinicos ? MIRU.clinicos.pestanas(t.id, 'leccion') : '') +
+      relacionados(t) +
       (t.conceptoAncla ? '<div class="capa capa--ancla"><div class="capa__t">⚓ Concepto ancla</div>' + U.parrafos(t.conceptoAncla) + '</div>' : '') +
       (t.prerequisitos && t.prerequisitos.length ? acordeon('📐 Antes de empezar: prerrequisitos',
         '<ul>' + t.prerequisitos.map(p => '<li><strong>' + U.md(p.que) + '</strong>' + (p.porQue ? ' — <span class="nota">' + U.md(p.porQue) + '</span>' : '') + '</li>').join('') + '</ul>') : '') +
@@ -346,7 +324,8 @@
       (MIRU.clinicos && MIRU.clinicos.hay(t.id) ? '<button class="btn" data-ir="#/casos/' + t.id + '" type="button">🩺 ' + MIRU.clinicos.hay(t.id).n + ' casos clínicos</button>' : '') +
       (inv.flashcards ? '<button class="btn" data-ir="#/flashcards/tema/' + t.id + '" type="button">🎴 ' + inv.flashcards + ' flashcards</button>' : '') +
       (inv.preguntas > 5 ? '<button class="btn" data-ir="#/practica-tema/' + t.id + '" type="button">📝 Todas las preguntas (' + inv.preguntas + ')</button>' : '') +
-      '<button class="btn" data-ir="#/repaso/' + m.id + '" type="button">🔁 Errores</button></div>' +
+      (MIRU.estudio.conResumen(t) ? '<button class="btn" data-ir="#/resumenes/' + m.id + '/' + t.id + '" type="button">Súper resumen</button>' : '') +
+      (MIRU.guias ? MIRU.guias.enlazadas('tema', t.id).map(g => '<button class="btn" data-ir="#/guias/' + g.id + '" type="button">Guía: ' + U.esc(g.titulo) + '</button>').join('') : '') + '</div>' +
       '<p class="nota">Pasitos superados en este tema: ' + P().pasitos(t.id).filter(x => x.aprobado).length + ' · Secciones leídas: ' + pt.laminas[0] + '/' + pt.laminas[1] + '</p></div>' +
       '<div class="tj"><h3>📚 Fuentes consultadas</h3><div data-fuentes-tema></div>' +
       '<p class="nota">' + MIRU.fuentes.avisoPDF + (t.revision ? ' · <strong>Última revisión: ' + U.esc(t.revision) + '</strong>' : '') + '</p></div>';
@@ -356,6 +335,12 @@
       (indice ? '<nav class="indice" aria-label="En este tema"><div class="indice__t">En este tema</div>' + indiceLam + indiceSec +
         (nPas ? '<button class="btn btn--pri btn--sm indice__pas" data-ir="#/pasito/' + t.id + '" type="button">👣 Pasito</button>' : '') + '</nav>' : '<div></div>') + '</div>';
   };
+
+  /** Enlaces a temas hermanos (RCP de Generalidades ↔ Anestesiología, Anatomía ↔ su clase…). */
+  function relacionados(t) {
+    const l = (t.relacionados || []).map(id => MIRU.temaPorId(id)).filter(Boolean);
+    return l.length ? '<p class="relac">Se complementa con: ' + l.map(r => '<a href="' + MIRU.rutaTema(r.tema.id) + '">' + U.esc(U.sinNombres(r.tema.nombre)) + '</a> <span class="nota">(' + U.esc(r.modulo.nombre) + ')</span>').join(' · ') + '</p>' : '';
+  }
 
   /* -- secciones de la lección del módulo -- */
   function seccion(s, i, t) {
@@ -425,93 +410,93 @@
       '</div>';
   }
 
-  /* =========================================================== SIMULACROS */
+  /* ============================================================== EVALUAR */
   V.simulacros = function () {
     const E = MIRU.evaluacion;
-    const tarjeta = (clave, titulo, desc, href) => {
-      const h = P().simulacros(clave);
-      const ult = h.slice(-1)[0];
-      const disp = E.disponible(clave);
-      return '<div class="tj sim-tj"><h3>' + U.esc(titulo) + '</h3><p class="nota">' + U.esc(desc) + '</p>' +
-        '<p>' + (h.length ? h.length + ' intento' + (h.length === 1 ? '' : 's') + ' · última nota <strong>' + U.num(ult.nota) + '</strong>' : 'Aún sin intentos') +
-        ' · banco: ' + E.tamanoBanco(clave) + ' preguntas</p>' +
-        '<button class="btn btn--pri" data-ir="' + href + '" type="button"' + (disp ? '' : ' disabled') + '>' + (disp ? 'Abrir' : 'Sin preguntas aún') + '</button></div>';
-    };
     const esp = MIRU.modulosDe('especialidades'), gen = MIRU.modulosDe('generalidades');
     const ses = P().sesion();
+    const ultima = clave => { const h = P().simulacros(clave); return h.length ? U.num(h[h.length - 1].nota) + ' / 20' : ''; };
     const todasEcoe = MIRU.estacionesEcoe ? MIRU.estacionesEcoe() : [];
-    const nEcoe = todasEcoe.filter(e => e.bloque !== 'esp').length;
-    const nEcoeEsp = todasEcoe.filter(e => e.bloque === 'esp').length;
-    return '<header class="titulo-grande"><h1>Simulacros</h1><p>Como el examen: reloj único, corrección al final y refuerzo de lo que más fallas.</p></header>' +
+    const nEsp = todasEcoe.filter(e => e.bloque === 'esp').length, nGen = todasEcoe.length - nEsp;
+    const sim = (clave, href, color, t, s) => E.disponible(clave) ? [fila({ href, ico: icoFijo('reloj', color), t, s, v: ultima(clave) })] : [];
+    const casos = MIRU.clinicos ? MIRU.clinicos.total() : { n: 0 };
+    const oral = MIRU.datos.modulos.filter(m => m.oral);
+    // Un módulo por fila, con sus botones al lado: no se repite la lista para cada tipo
+    const doble = (m, k) => {
+      const bts = [];
+      if (!m.transversal && E.disponible('semanal:' + m.id) && m.bloque === 'generalidades') bts.push('<a class="btn btn--sm btn--pri" data-semanal href="#/simulacro/semanal/' + m.id + '" aria-label="Examen semanal · ' + U.esc(m.nombre) + '">Examen</a>');
+      if (E.disponible('rotacion:' + m.id)) bts.push('<a class="btn btn--sm" href="#/simulacro/rotacion/' + m.id + '" aria-label="Repaso de ' + U.esc(m.nombre) + '">Repaso</a>');
+      const n1 = ultima('semanal:' + m.id), n2 = ultima('rotacion:' + m.id);
+      return bts.length ? '<li class="fila fila--bts">' + icoModulo(m, k) + '<span class="fila__tx"><span class="fila__t">' + U.esc(m.nombre) + '</span>' +
+        (n1 || n2 ? '<span class="fila__s">' + [n1 ? 'Examen ' + n1 : '', n2 ? 'Repaso ' + n2 : ''].filter(Boolean).join(' · ') + '</span>' : '') + '</span><span class="fila__bts">' + bts.join('') + '</span></li>' : '';
+    };
+    return tituloRaiz('Evaluar', 'Ponte a prueba como en el examen') +
       (ses ? '<div class="nota-cinta">Tienes un simulacro en curso: <strong>' + U.esc(E.tituloClave(ses.clave)) + '</strong>. <a href="#/simulacro-en-curso">Continuar</a></div>' : '') +
-      '<div class="rejilla">' +
-      tarjeta('especialidades', 'Simulacro de Especialidades', '40 preguntas · 40 minutos · 10 por especialidad.', '#/simulacro/especialidades') +
-      tarjeta('generalidades', 'Simulacro de Generalidades', '40 preguntas · 20 minutos · repartidas entre las clases que ya tienen preguntas.', '#/simulacro/generalidades') +
-      '</div>' + (nEcoe ? '<h2 class="cinta">ECOE</h2><div class="rejilla"><div class="tj sim-tj ecoe-tj"><h3>🩺 ECOE Generalidades</h3>' +
-        '<p class="nota">' + nEcoe + ' estaciones como el examen práctico: 3 minutos de práctica y 2 con el evaluador. Cada intento trae un caso distinto.</p>' +
-        '<button class="btn btn--pri" data-ir="#/ecoe" type="button">Abrir ECOE Generalidades</button></div>' +
-        (nEcoeEsp ? '<div class="tj sim-tj ecoe-tj"><h3>🩺 ECOE Especialidades</h3><p class="nota">' + nEcoeEsp + ' estaciones de Anestesiología, Oncología, Cirugía pediátrica y Traumatología, con el mismo reloj: 3 minutos de práctica y 2 con el evaluador.</p>' +
-          '<button class="btn btn--pri" data-ir="#/ecoe/especialidades" type="button">Abrir ECOE Especialidades</button></div>' : '') +
-        '</div>' : '') +
-      '<h2 class="cinta">Examen semanal de Generalidades</h2><p class="ayuda">50 preguntas · 25 minutos, solo de las clases de esa semana, como el test de los viernes.</p><div class="rejilla">' +
-      gen.map(m => tarjeta('semanal:' + m.id, 'Examen semanal · ' + m.nombre, 'Clases ' + MIRU.clasesDe(m.id).map(c => c.numero).join(', '), '#/simulacro/semanal/' + m.id)).join('') +
-      '</div><h2 class="cinta">Repaso de una rotación o semana</h2><p class="ayuda">10 preguntas · 10 minutos, de un solo módulo.</p><div class="rejilla">' +
-      esp.concat(gen).map(m => tarjeta('rotacion:' + m.id, m.nombre, (m.bloque === 'generalidades' ? 'Semana de Generalidades' : 'Especialidad'), '#/simulacro/rotacion/' + m.id)).join('') +
-      '</div>';
+      grupo('Simulacros', sim('generalidades', '#/simulacro/generalidades', 'lila', 'Simulacro de Generalidades', E.TIPOS.generalidades.total + ' preguntas · ' + E.TIPOS.generalidades.minutos + ' min · de todas las semanas')
+        .concat(sim('especialidades', '#/simulacro/especialidades', '', 'Simulacro de Especialidades', '40 preguntas · ' + E.TIPOS.especialidades.minutos + ' min · 10 por especialidad'))) +
+      grupo('Con pacientes', [].concat(
+        casos.n ? [fila({ href: '#/casos', ico: icoFijo('portapapeles', 'verde'), t: 'Casos clínicos', s: casos.n + ' pacientes de Generalidades, paso a paso', v: casos.hechos ? casos.hechos + ' hechos' : '' })] : [],
+        nGen ? [fila({ href: '#/ecoe', ico: icoFijo('estetoscopio', 'azul'), t: 'ECOE Generalidades', s: nGen + ' estaciones con reloj y nota' })] : [],
+        nEsp ? [fila({ href: '#/ecoe/especialidades', ico: icoFijo('cruz', 'rosa'), t: 'ECOE Especialidades', s: nEsp + ' estaciones con reloj y nota' })] : [],
+        oral.map(m => fila({ href: '#/oral/' + m.id, ico: icoFijo('microfono', 'durazno'), t: 'Simulacro oral', s: U.esc(m.nombre) + ' · un tema al azar, en voz alta, 3 minutos' })))) +
+      '<section class="grupo" aria-label="Por semana"><div class="grupo__cab"><h2 class="grupo__t">Por semana de Generalidades</h2></div><ul class="lista">' + gen.map(doble).join('') + '</ul>' +
+      '<p class="grupo__pie"><b>Examen:</b> 50 preguntas en 25 minutos, como el test del viernes. <b>Repaso:</b> 10 preguntas en 10 minutos.</p></section>' +
+      '<section class="grupo" aria-label="Por especialidad"><div class="grupo__cab"><h2 class="grupo__t">Por especialidad</h2></div><ul class="lista">' + esp.map(doble).join('') + '</ul></section>' +
+      '<details class="acor"><summary class="acor__b">¿Cuál me conviene?</summary><div class="acor__c"><ul>' +
+      '<li><b>Pasito:</b> 5 preguntas de un solo tema, con la respuesta al momento. Para cuando acabas de leer.</li>' +
+      '<li><b>Repaso:</b> 10 preguntas de una semana o especialidad, con nota al final.</li>' +
+      '<li><b>Examen de la semana:</b> 50 preguntas de las clases de esa semana. Para el viernes.</li>' +
+      '<li><b>Simulacro:</b> 40 preguntas de todo el bloque. Para el examen final.</li></ul></div></details>';
   };
 
   /* ================================================================ REPASO */
   V.repaso = function (moduloId) {
     const fall = P().falladas(moduloId);
     const m = moduloId ? MIRU.modulo(moduloId) : null;
-    const cab = '<header class="titulo-grande"><h1>Necesitas repasar</h1>' + (m ? '<p>' + U.esc(m.nombre) + ' · <a href="#/repaso">ver todo</a></p>' : '') + '</header>';
-    if (!fall.length) return cab + MIRU.ui.vacio('check', 'Nada pendiente', 'Cuando falles una pregunta aparecerá aquí con su explicación, hasta que la aciertes.');
-    return cab + '<div class="nota-cinta"><strong>' + fall.length + '</strong> preguntas cuyo último intento fue incorrecto. Salen de esta lista en cuanto las aciertes.</div>' +
-      '<div class="tira"><button class="btn btn--pri" data-ir="#/reintentar' + (moduloId ? '/' + moduloId : '') + '" type="button">🔁 Reintentar ' + Math.min(fall.length, 20) + ' de ellas</button></div>' +
+    const pend = MIRU.flashcards.pendientes(moduloId);
+    const mazo = MIRU.flashcards.mazoErrores(moduloId).length;
+    const guard = moduloId ? 0 : MIRU.flashcards.mazoGuardados().length;
+    const cab = '<header class="titulo-grande"><h1>Para repasar</h1><p>' + (m ? U.esc(m.nombre) + ' · <a href="#/repaso">ver todo</a>' : 'Lo que fallaste o te costó. Sale de aquí cuando lo aciertas.') + '</p></header>';
+    const guardados = guard ? grupo('Guardados', [fila({ href: '#/flashcards/guardados/todas', ico: icoFijo('play', 'lila'), t: 'Cortos que guardaste', v: guard })]) : '';
+    if (!pend.total) return cab + MIRU.ui.vacio('check', 'Nada pendiente', 'Cuando falles una pregunta o marques una flashcard como difícil, aparecerá aquí.') + guardados;
+    const botones = '<div class="rep-bts">' +
+      (fall.length ? '<a class="btn btn--pri" href="#/reintentar' + (moduloId ? '/' + moduloId : '') + '">Responder de nuevo<small>' + (fall.length > 20 ? '20 de ' + fall.length : fall.length) + ' pregunta' + (fall.length === 1 ? '' : 's') + '</small></a>' : '') +
+      (mazo ? '<a class="btn' + (fall.length ? '' : ' btn--pri') + '" href="#/flashcards/dificiles/' + (moduloId || 'todas') + '">Ver en tarjetas<small>' + mazo + ' tarjeta' + (mazo === 1 ? '' : 's') + '</small></a>' : '') + '</div>';
+    const arriba = cab + '<p>Tienes <strong>' + pend.texto + '</strong>.</p>' + botones + guardados;
+    if (!fall.length) return arriba;
+    return arriba + '<h2 class="cinta">Preguntas que fallaste</h2>' +
       fall.slice(0, 60).map(f => {
         const p = MIRU.pregunta(f.id);
         const r = MIRU.temaPorId(p.temaId);
         const det = p.tipo === 'opcion' ? MIRU.preguntas.explicacion(p, f.ultimaRespuesta) : U.parrafos(p.explicacion, p.marcado);
         return '<details class="fallo"><summary><span class="eti eti--bad">' + f.fallos + ' fallo' + (f.fallos === 1 ? '' : 's') + '</span> ' +
-          U.esc(U.recorta(p.enunciado, 130)) + '</summary><div class="fallo__c">' +
+          U.esc(U.recorta(p.enunciado.replace(/\*+/g, ''), 130)) + '</summary><div class="fallo__c">' +
           '<p class="nota">' + (r ? U.esc(r.modulo.nombre + ' · ' + r.tema.nombre) : '') + ' · último intento: ' + U.fecha(f.ultima) + '</p>' +
           U.parrafos(p.enunciado, p.marcado) + det + '</div></details>';
-      }).join('');
+      }).join('') + (fall.length > 60 ? '<p class="nota">Se muestran las 60 que más fallaste.</p>' : '');
   };
-
-  /* ========================================================= ESTADÍSTICAS */
-  V.estadisticas = function () {
-    const est = P().todo();
-    const preg = Object.values(est.preguntas);
-    const intentos = preg.reduce((a, r) => a + r.intentos, 0);
-    const aciertos = preg.reduce((a, r) => a + r.aciertos, 0);
-    const dom = Object.values(est.flashcards).filter(f => f.estado === 'se').length;
-    const sims = P().simulacros();
-    const filas = MIRU.datos.modulos.map(m => {
-      const p = MIRU.pct.modulo(m.id);
-      const ids = new Set(MIRU.preguntasDeModulo(m.id).map(x => x.id));
-      const r = Object.entries(est.preguntas).filter(([id]) => ids.has(id)).map(([, v]) => v);
-      const it = r.reduce((a, x) => a + x.intentos, 0), ac = r.reduce((a, x) => a + x.aciertos, 0);
-      return '<tr><td>' + U.esc(m.nombre) + '</td><td>' + p.pct + ' %</td><td>' + (it ? Math.round(ac / it * 100) + ' %' : '—') + '</td><td>' + P().falladas(m.id).length + '</td></tr>';
-    }).join('');
-    return '<header class="titulo-grande"><h1>Estadísticas</h1></header>' +
-      '<div class="estat">' +
-      tarjetaEst(MIRU.pct.curso() + ' %', 'Progreso del curso') +
-      tarjetaEst(intentos ? Math.round(aciertos / intentos * 100) + ' %' : '—', 'Acierto global (' + aciertos + '/' + intentos + ')') +
-      tarjetaEst(new Set(P().pasitos().filter(x => x.aprobado).map(x => x.temaId)).size + '', 'Temas con pasito superado') +
-      tarjetaEst(sims.length + '', 'Simulacros terminados') +
-      tarjetaEst(dom + '', 'Flashcards dominadas') +
-      tarjetaEst(P().falladas().length + '', 'Por repasar') + '</div>' +
-      '<div class="tj"><h3>Por módulo</h3><div class="tablaWrap"><table class="t"><thead><tr><th>Módulo</th><th>Progreso</th><th>Acierto</th><th>Por repasar</th></tr></thead><tbody>' + filas + '</tbody></table></div></div>' +
-      (sims.length ? '<div class="tj"><h3>Historial de simulacros</h3><div class="tablaWrap"><table class="t"><thead><tr><th>Simulacro</th><th>Nota</th><th>Aciertos</th><th>Fecha</th><th></th></tr></thead><tbody>' +
-        sims.slice().reverse().slice(0, 20).map(x => '<tr><td>' + U.esc(MIRU.evaluacion.tituloClave(x.tipo)) + '</td><td>' + U.num(x.nota) + '</td><td>' + x.aciertos + '/' + x.total + '</td><td>' + U.fechaCorta(x.fecha) +
-          '</td><td><a href="#/resultado/' + U.esc(x.id) + '">Revisión</a></td></tr>').join('') + '</tbody></table></div></div>' : '');
-  };
-  const tarjetaEst = (v, e) => '<div class="estat__c"><div class="estat__v">' + v + '</div><div class="estat__e">' + e + '</div></div>';
 
   /* ================================================================ PERFIL */
   const MIRU_CFG = () => global.MIRU_CONFIG || {};
+  const planTexto = acc => (acc ? '<p class="nota">Plan <strong>' + U.esc(MIRU.planes.nombre(acc.plan)) + '</strong> · acceso a Cirugía I hasta el ' + U.fecha(acc.hasta + 'T12:00:00') +
+          (acc.dias >= 0 ? ' (' + (acc.dias === 0 ? 'vence hoy' : acc.dias === 1 ? 'queda 1 día' : 'quedan ' + acc.dias + ' días') + ')' : '') + '.' +
+          (acc.dias >= 0 && acc.dias <= 3 ? ' <span class="eti eti--bad">Renueva pronto</span>' : '') + ' Al vencer, el contenido se cierra solo hasta que renueves.</p>' : '');
   V.perfil = function () {
+    const act = P().perfilActivo(), admin = MIRU.admin && MIRU.admin.activo();
+    const cuenta = MIRU.almacen.modo === 'supabase' ? MIRU.almacen.cuenta() : null;
+    const nuevas = (MIRU.sugerencias && MIRU.sugerencias.nuevas) || 0;
+    return tituloRaiz('Mi perfil', U.esc(act ? act.nombre : '') + (cuenta ? ' · ' + U.esc(cuenta.codigo) : '')) +
+      grupo('', [
+        fila({ href: '#/notas', ico: icoFijo('diana', 'verde'), t: 'Mis notas', s: 'Cuánto te falta para aprobar el curso' }),
+        fila({ href: '#/metas', ico: icoFijo('bandera', 'amarillo'), t: 'Metas', s: 'Tu meta diaria, tu racha y el recordatorio' })
+      ]) + MIRU.conocimiento.tarjeta() +
+      grupo('', [
+        fila({ href: '#/ajustes', ico: icoFijo('herramienta', 'pizarra'), t: 'Ajustes', s: 'Cuenta, tema claro u oscuro, perfiles y respaldos' }),
+        fila({ href: '#/sugerir', ico: icoFijo('burbuja', 'verde'), t: 'Sugerir una mejora', s: 'Cuéntale a la administradora qué mejorarías' })
+      ].concat(admin ? [fila({ href: '#/admin', ico: icoFijo('llave', 'durazno'), t: 'Administración', v: insignia(nuevas) })] : []), { pie: textoGuardado() }) + planTexto(cuenta ? MIRU.almacen.acceso() : null);
+  };
+
+  V.ajustes = function () {
     const lista = P().perfiles();
     const act = P().perfilActivo();
     const pref = P().perfil('tema') || 'auto';
@@ -522,19 +507,11 @@
     const ligado = cuenta ? lista.find(x => x.id === cuenta.perfilId) : null;
     const est = AL.etiqueta();
     const acc = cuenta ? AL.acceso() : null;
-    const nuevas = (MIRU.sugerencias && MIRU.sugerencias.nuevas) || 0;
-    return '<header class="titulo-grande"><h1>Mi perfil</h1><p>' + U.esc(act ? act.nombre : '') + (cuenta ? ' · ' + U.esc(cuenta.codigo) : '') + '</p></header>' +
-      MIRU.conocimiento.tarjeta() + MIRU.conocimiento.atajos() +
-      grupo('', [
-        fila({ href: '#/estadisticas', ico: icoFijo('grafico', 'azul'), t: 'Estadísticas' }),
-        fila({ href: '#/sugerir', ico: icoFijo('burbuja', 'verde'), t: 'Sugerir una mejora', s: 'Cuéntale a la administradora qué mejorarías' })
-      ].concat(admin ? [fila({ href: '#/admin', ico: icoFijo('herramienta', 'durazno'), t: 'Administración', v: nuevas ? '<span class="insignia">' + nuevas + '</span>' : '' })] : [])) +
+    return '<header class="titulo-grande"><h1>Ajustes</h1><p>Tu cuenta, la apariencia y tus datos</p></header>' +
       (cuenta ? '<div class="tj"><h3>Tu cuenta miru</h3>' +
         '<p><strong>' + U.esc(cuenta.codigo) + '</strong> · ' + U.esc(cuenta.nombre) + '</p>' +
         '<p class="nota" data-sinc>' + est.i + ' ' + U.esc(est.t) + '</p>' +
-        (acc ? '<p class="nota">Plan <strong>' + U.esc(MIRU.planes.nombre(acc.plan)) + '</strong> · acceso a Cirugía I hasta el ' + U.fecha(acc.hasta + 'T12:00:00') +
-          (acc.dias >= 0 ? ' (' + (acc.dias === 0 ? 'vence hoy' : acc.dias === 1 ? 'queda 1 día' : 'quedan ' + acc.dias + ' días') + ')' : '') + '.' +
-          (acc.dias >= 0 && acc.dias <= 3 ? ' <span class="eti eti--bad">Renueva pronto</span>' : '') + ' Al vencer, el contenido se cierra solo hasta que renueves.</p>' : '') +
+        planTexto(acc) +
         '<p class="nota">' +
         'Este dispositivo (' + U.esc(AL.etiquetaDispositivo()) + ') es el único activo en tu cuenta: si activas miru en otro, este se cierra y tu progreso sincronizado te sigue.</p>' +
         '<div class="tira"><button class="btn btn--sm" data-acc="sincronizar" type="button">↻ Sincronizar ahora</button>' +
@@ -589,6 +566,7 @@
       '<h1>miru · Cirugía I</h1><p>Lecciones, preguntas, flashcards y simulacros del curso, ordenados por semana.</p>' +
       '<form data-form="perfil"><label class="campo"><span class="campo__l">Tu nombre</span>' +
       '<input name="nombre" autocomplete="given-name" maxlength="40" required placeholder="Como quieres que aparezca"></label>' +
+      '<label class="campo"><span class="campo__l">¿Qué día empezaste Generalidades? (opcional)</span><input type="date" name="inicio"></label>' +
       '<button class="boton" type="submit">Empezar</button></form>' +
       '<p class="nota">' + ((window.MIRU_CONFIG || {}).modo === 'supabase' ? 'Tu avance se guarda en tu cuenta y se sincroniza.' : 'Tu avance se guarda en este dispositivo, en tu perfil. Si alguien más usa este equipo, puede crear el suyo.') + '</p></div></div>';
   };

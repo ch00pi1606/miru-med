@@ -31,7 +31,7 @@
     },
     generalidades: {
       titulo: 'Simulacro de Generalidades',
-      subtitulo: 'Las 35 clases de Cirugía general',
+      subtitulo: 'Las 35 clases de Cirugía general, con anatomía quirúrgica en cada simulacro',
       modulos: () => MIRU.modulosDe('generalidades').map(m => m.id),
       total: 40, minutos: 20
     },
@@ -63,16 +63,24 @@
   const historial = clave => MIRU.progreso.simulacros(clave);
 
   /** Clases que pueden aportar preguntas a un módulo en un simulacro. */
-  function unidades(modId) {
-    return MIRU.clasesDe(modId).map(c => ({ clase: c, pool: MIRU.preguntasDeClase(c.id, 'simulacro') })).filter(u => u.pool.length);
+  function unidades(modId, clave) {
+    return MIRU.clasesDe(modId).map(c => ({ clase: c, pool: bolsa(c.id, clave) })).filter(u => u.pool.length);
   }
+  /** Preguntas de una clase para un simulacro. El examen y el repaso de una
+      semana incluyen también las de anatomía que nacieron en esa clase. */
+  function bolsa(claseId, clave) {
+    const deSemana = clave && conModulo(clave.split(':')[0]) && (MIRU.modulo(clave.split(':')[1]) || {}).bloque === 'generalidades';
+    return deSemana ? MIRU.preguntasDeClaseCompleta(claseId, 'simulacro') : MIRU.preguntasDeClase(claseId, 'simulacro');
+  }
+  /** Mínimo protegido de una clase (Anatomía: 4 en Generalidades, 2 en Oncología). */
+  const minimoDe = claseId => (MIRU.clase(claseId) || {}).minimoSimulacro || 0;
   E.disponible = function (clave) {
     const cfg = cfgDe(clave);
     if (cfg.minimo) return E.tamanoBanco(clave) >= cfg.minimo;
-    return modulosDe(clave).some(m => unidades(m).length);
+    return modulosDe(clave).some(m => unidades(m, clave).length);
   };
   E.tamanoBanco = function (clave) {
-    return modulosDe(clave).reduce((s, m) => s + MIRU.preguntasDeModulo(m, 'simulacro').length, 0);
+    return modulosDe(clave).reduce((s, m) => s + unidades(m, clave).reduce((n, u) => n + u.pool.length, 0), 0);
   };
 
   /* -------------------------------------------------- dominio y refuerzo */
@@ -101,21 +109,21 @@
 
   /** Cuántas preguntas de cada clase entran (para N preguntas del módulo). */
   function reparto(clave, modId, N) {
-    const us = unidades(modId);
+    const us = unidades(modId, clave);
     const disp = {}; us.forEach(u => { disp[u.clase.id] = u.pool.length; });
     let ids = us.map(u => u.clase.id);
     const extras = E.extrasPorClase(clave, modId);
     const est = E.estadisticasClase(clave, modId, REGLAS.VENTANA_INTENTOS);
     const tasa = c => est[c] && est[c].n ? est[c].err / est[c].n : 0.25;
     // Si hay más clases que preguntas, entran primero las más débiles.
-    if (ids.length > N) ids = U.mezclar(ids).sort((a, b) => (extras[b] || 0) - (extras[a] || 0) || tasa(b) - tasa(a)).slice(0, N);
+    if (ids.length > N) ids = U.mezclar(ids).sort((a, b) => minimoDe(b) - minimoDe(a) || (extras[b] || 0) - (extras[a] || 0) || tasa(b) - tasa(a)).slice(0, N);
     const slots = {};
-    ids.forEach(c => { slots[c] = Math.min(disp[c], 1 + (extras[c] || 0)); });
+    ids.forEach(c => { slots[c] = Math.min(disp[c], Math.max(1, minimoDe(c)) + (extras[c] || 0)); });
     let total = ids.reduce((s, c) => s + slots[c], 0);
     if (total > N) {
       const fuertes = U.mezclar(ids).sort((a, b) => tasa(a) - tasa(b));
-      for (let i = 0; i < fuertes.length && total > N; i++) { const c = fuertes[i]; if (!extras[c] && slots[c] > 0) { slots[c]--; total--; } }
-      for (let i = 0; i < fuertes.length && total > N; i++) { const c = fuertes[i]; while (slots[c] > 1 && total > N) { slots[c]--; total--; } }
+      for (let i = 0; i < fuertes.length && total > N; i++) { const c = fuertes[i]; if (!extras[c] && slots[c] > minimoDe(c)) { slots[c]--; total--; } }
+      for (let i = 0; i < fuertes.length && total > N; i++) { const c = fuertes[i]; while (slots[c] > Math.max(1, minimoDe(c)) && total > N) { slots[c]--; total--; } }
     }
     let guard = 0;
     while (total < N && guard++ < 1000) {
@@ -139,7 +147,7 @@
 
   E.armar = function (clave) {
     const cfg = cfgDe(clave);
-    const mods = modulosDe(clave).filter(m => unidades(m).length);
+    const mods = modulosDe(clave).filter(m => unidades(m, clave).length);
     const preguntas = [];
     const usados = {};
     // Cuántas por módulo
@@ -147,17 +155,21 @@
     if (cfg.porModulo) mods.forEach(m => { porMod[m] = cfg.porModulo; });
     else {
       // Total repartido en proporción a las clases con preguntas de cada módulo
-      const nClases = mods.map(m => unidades(m).length);
-      const sum = nClases.reduce((a, b) => a + b, 0) || 1;
+      // (Anatomía tiene su cuota fija, que sube si es una clase débil).
+      const fijos = mods.filter(m => (MIRU.modulo(m) || {}).transversal), resto = mods.filter(m => fijos.indexOf(m) < 0);
       let asign = 0;
-      mods.forEach((m, k) => { porMod[m] = Math.floor(cfg.total * nClases[k] / sum); asign += porMod[m]; });
-      let k = 0; while (asign < cfg.total && mods.length) { porMod[mods[k % mods.length]]++; asign++; k++; }
+      fijos.forEach(m => { const ex = E.extrasPorClase(clave, m); porMod[m] = MIRU.clasesDe(m).reduce((s, c) => s + minimoDe(c.id) + (ex[c.id] || 0), 0); asign += porMod[m]; });
+      const total = cfg.total - asign;
+      const nClases = resto.map(m => unidades(m, clave).length);
+      const sum = nClases.reduce((a, b) => a + b, 0) || 1;
+      resto.forEach((m, k) => { porMod[m] = Math.floor(total * nClases[k] / sum); asign += porMod[m]; });
+      let k = 0; while (asign < cfg.total && resto.length) { porMod[resto[k % resto.length]]++; asign++; k++; }
     }
     mods.forEach(m => {
       const slots = reparto(clave, m, porMod[m]);
       const elegidas = [];
       Object.keys(slots).forEach(cid => {
-        const cand = U.mezclar(MIRU.preguntasDeClase(cid, 'simulacro')).sort((a, b) => prioridad(a.id) - prioridad(b.id));
+        const cand = U.mezclar(bolsa(cid, clave)).sort((a, b) => prioridad(a.id) - prioridad(b.id));
         let k = 0;
         for (let i = 0; i < cand.length && k < slots[cid]; i++) {
           const firma = U.normal(cand[i].enunciado);
@@ -186,7 +198,7 @@
     const mods = modulosDe(clave);
     const hist = historial(clave);
     const ses = MIRU.progreso.sesion();
-    const nTotal = cfg.porModulo ? mods.reduce((s, m) => s + Math.min(cfg.porModulo, MIRU.preguntasDeModulo(m, 'simulacro').length), 0) : cfg.total;
+    const nTotal = cfg.porModulo ? mods.reduce((s, m) => s + Math.min(cfg.porModulo, unidades(m, clave).reduce((n, u) => n + u.pool.length, 0)), 0) : cfg.total;
     const refuerzo = E.refuerzoActivo(clave);
     const faltan = Math.max(0, REGLAS.INTENTOS_PARA_REFUERZO - hist.length);
     const titulo = tituloClave(clave);
@@ -196,12 +208,12 @@
       const us = MIRU.clasesDe(m);
       const ex = E.extrasPorClase(clave, m);
       const est = E.estadisticasClase(clave, m, REGLAS.VENTANA_INTENTOS);
-      const nb = MIRU.preguntasDeModulo(m, 'simulacro').length;
+      const nb = unidades(m, clave).reduce((n, u) => n + u.pool.length, 0);
       return '<article class="columna" data-color="' + colorMod(m) + '">' +
         '<header class="columna-cabeza"><h3>' + U.esc(nombreMod(m)) + '</h3>' +
         '<p>' + (cfg.porModulo ? cfg.porModulo + ' preguntas en el simulacro' : nb + ' preguntas en el banco') + '</p></header>' +
         '<ul class="temas">' + us.map(c => {
-          const n = MIRU.preguntasDeClase(c.id, 'simulacro').length;
+          const n = bolsa(c.id, clave).length;
           const e = est[c.id];
           let txt = 'Sin datos', p = 0, cl = 'sin-datos';
           if (!n) txt = 'Sin preguntas aún';
@@ -419,9 +431,9 @@
     const items = s.preguntas.map((p, i) => {
       const q = MIRU.pregunta(p.id);
       const r = s.resp[i] || null;
-      return { id: p.id, mod: p.mod, claseId: q.claseId, temaId: q.temaId, resp: r, ok: r === q.correcta, orden: p.orden, marcada: !!s.marcadas[i] };
+      return { id: p.id, mod: p.mod, claseId: q.deClase && (MIRU.clase(q.deClase) || {}).modulo === p.mod && p.mod !== 'oncologia' ? q.deClase : q.claseId, temaId: q.temaId, resp: r, ok: r === q.correcta, orden: p.orden, marcada: !!s.marcadas[i] };
     });
-    // Cada respuesta cuenta también para «Necesitas repasar» y para los pasitos.
+    // Cada respuesta cuenta también para «Para repasar» y para los pasitos.
     items.forEach(it => { if (it.resp) MIRU.progreso.registrarRespuesta(MIRU.pregunta(it.id), it.ok, it.resp, { modo: 'evaluar' }); });
     const ac = items.filter(x => x.ok).length;
     const porModulo = {};

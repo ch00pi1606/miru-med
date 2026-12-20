@@ -1,5 +1,5 @@
 /* =========================================================================
-   miru · LECTURA DEL TEMA (pestaña «Lectura»)
+   miru · LEER Y SUBRAYAR (modo de la lección)
    El tema de corrido, sin preguntas ni ejercicios intercalados, para leerlo
    de principio a fin y subrayar. El subrayado se guarda en el progreso del
    alumno (temas[temaId].subrayados) y viaja con él al sincronizar.
@@ -44,6 +44,7 @@
       if (l.explicacion) out.push({ id: l.id + ':e', html: par(l.explicacion) });
       if (l.complemento) out.push({ id: l.id + ':c', et: 'Lo que completa la bibliografía', html: par(l.complemento) });
       if (l.evidencia) out.push({ id: l.id + ':v', html: dual(l.evidencia) });
+      out.push({ visto: 'lam-' + l.id });
     });
 
     const secs = [];
@@ -59,13 +60,13 @@
         case 'figura':
           if (s.titulo) secs.push({ h3: s.titulo });
           if (s.intro) secs.push({ id, html: par(s.intro) });
-          secs.push({ fig: MIRU.laminas.figura(s.figura) });
+          secs.push({ fig: MIRU.laminas.figura(s.figura) }, { visto: 'sec-' + t.id + '-' + i });
           return;
         default: html = par(s.texto);
       }
       if (!html) return;
       if (s.titulo) secs.push({ h3: s.titulo });
-      secs.push({ id, html });
+      secs.push({ id, html }, { visto: 'sec-' + t.id + '-' + i });
     });
     if (secs.length) {
       if ((t.laminas || []).length) out.push({ h2: 'Para profundizar' });
@@ -147,6 +148,25 @@
   const L = MIRU.lectura = {
     piezas,
 
+    /** Temas con subrayados, en el orden del curso. */
+    conSubrayados() {
+      return MIRU.datos.bloques.flatMap(b => MIRU.modulosDe(b.id)).flatMap(m => MIRU.temasDe(m.id).map(x => ({ modulo: m, tema: x.tema, subs: P().subrayados(x.tema.id) }))).filter(x => x.subs.length);
+    },
+
+    /** Página «Mis subrayados» (#/subrayados): lo marcado en todos los temas. */
+    vistaSubrayados() {
+      const l = L.conSubrayados(), n = l.reduce((s, x) => s + x.subs.length, 0);
+      const cab = '<header class="titulo-grande"><h1>Mis subrayados</h1><p>' + (n ? n + (n === 1 ? ' texto marcado' : ' textos marcados') + ' en ' + l.length + (l.length === 1 ? ' tema' : ' temas') + '.' : 'Todo lo que marques, junto.') + '</p></header>';
+      if (!n) return cab + MIRU.ui.vacio('lapiz', 'Todavía no subrayas nada', 'Abre un tema, toca «Leer y subrayar» y selecciona un texto con el dedo o el mouse. Aquí se junta todo para repasarlo antes del examen. <a href="#/cursos">Elegir un tema</a>');
+      let mod = null;
+      return cab + l.map(x => {
+        const orden = {}; piezas(x.tema).filter(p => p.id).forEach((p, i) => { orden[p.id] = i; });
+        const h = x.modulo.id !== mod ? '<h2 class="cinta">' + U.esc(x.modulo.nombre) + '</h2>' : ''; mod = x.modulo.id;
+        return h + '<section class="tj msub"><h3><a href="#/lectura/' + U.esc(x.tema.id) + '">' + U.esc(U.sinNombres(x.tema.nombre)) + '</a></h3><ul>' +
+          x.subs.slice().sort((a, b) => (orden[a.b] || 0) - (orden[b.b] || 0) || a.i - b.i).map(s => '<li><mark class="sub">' + U.esc(s.t) + '</mark></li>').join('') + '</ul></section>';
+      }).join('');
+    },
+
     /** ¿El tema tiene algo que leer? */
     hay(temaId) {
       const r = MIRU.temaPorId(temaId);
@@ -164,6 +184,7 @@
       let aQuitar = null;       // clave del subrayado tocado
 
       const contenido = piezas(t).map(x => {
+        if (x.visto) return '<span data-visto="' + U.esc(t.id + '|' + x.visto) + '"></span>';
         if (x.h2) return '<h2 class="lec__h2">' + U.esc(x.h2) + '</h2>';
         if (x.h3) return '<h3 class="lec__h3">' + U.md(x.h3) + '</h3>';
         if (x.fig) return '<div class="lec__fig">' + x.fig + '</div>';
@@ -174,7 +195,7 @@
       raiz.innerHTML =
         '<header class="cab-pag cab-pag--tema" data-color="' + U.esc(m ? m.color : 'lila') + '">' +
         '<div class="cab-pag__t"><p class="cab-pag__sup">' + (m ? '<a href="#/modulo/' + U.esc(m.id) + '">' + U.esc(m.nombre) + '</a>' : '') +
-        (c ? ' · Clase ' + (c.numero || '') : '') + '</p><h1>' + U.esc(t.nombre) + '</h1></div></header>' +
+        (c ? ' · ' + U.esc(U.nClase(c)) : '') + '</p><h1>' + U.esc(t.nombre) + '</h1></div></header>' +
         (MIRU.clinicos ? MIRU.clinicos.pestanas(t.id, 'lectura') : '') +
         '<div class="lec__barra"><p class="lec__ayuda">Selecciona un texto para subrayarlo; toca lo subrayado para quitarlo.</p>' +
         '<button class="btn btn--sm lec__ver" type="button" aria-pressed="false"></button></div>' +
@@ -182,11 +203,21 @@
         '<article class="lec">' + contenido +
         (MIRU.fuentes.listaCitadas() ? '<h2 class="lec__h2">Fuentes</h2><div class="lec__fuentes">' + MIRU.fuentes.listaCitadas() + '</div>' : '') +
         '</article>' +
-        '<div class="lec__fin"><a class="btn" href="' + MIRU.rutaTema(t.id) + '">Volver a la lección</a>' +
+        '<div class="lec__fin"><a class="btn" href="#/subrayados">Ver todos mis subrayados</a>' +
         (MIRU.pasitos && MIRU.pasitos.banco(t.id).length ? '<a class="btn btn--pri" href="#/pasito/' + U.esc(t.id) + '">Dar el pasito del tema</a>' : '') + '</div>' +
         '<button class="lec__pluma" type="button" hidden></button>';
 
       const art = raiz.querySelector('.lec');
+      // Lo leído aquí cuenta igual que en la lección
+      if ('IntersectionObserver' in global) {
+        const io = new IntersectionObserver(ents => ents.forEach(en => {
+          if (!doc.body.contains(raiz)) { io.disconnect(); return; }
+          if (!en.isIntersecting) return;
+          const [tid, anc] = en.target.dataset.visto.split('|');
+          P().marcarSeccion(tid, anc); io.unobserve(en.target);
+        }), { rootMargin: '0px 0px -30% 0px' });
+        art.querySelectorAll('[data-visto]').forEach(el => io.observe(el));
+      }
       // El botón flotante vive en <body>: el lienzo se anima con transform y
       // eso descoloca cualquier position: fixed que quede dentro.
       doc.querySelectorAll('body > .lec__pluma').forEach(x => x.remove());

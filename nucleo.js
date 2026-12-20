@@ -71,7 +71,7 @@
       objetivos: [], temas: [], integracion: null, resumen: null,
       examen: [], estado: 'disponible'
     }, c));
-    datos.clases.sort((a, z) => (a.numero || 0) - (z.numero || 0));
+    datos.clases.sort((a, z) => (a.numero || 99) - (z.numero || 99));   // las clases sin número (Anatomía) van al final
     reindexar();
   };
 
@@ -187,6 +187,25 @@
     });
   };
 
+  /** Pasa preguntas ya cargadas a otro tema sin cambiar su id (el progreso
+      se conserva). «deClase» recuerda su clase: así siguen entrando en el
+      examen semanal de esa semana. */
+  MIRU.moverPreguntas = function (temaId, ids) {
+    const r = MIRU.temaPorId(temaId);
+    if (!r) { console.warn('[miru] tema inexistente para mover preguntas', temaId); return; }
+    ids.forEach(id => {
+      const p = banco[id];
+      if (!p) { console.warn('[miru] pregunta inexistente', id); return; }
+      if (!p.deClase) { p.deClase = p.claseId; p.deTema = p.temaId; }
+      p.temaId = temaId; p.claseId = r.clase.id; p.moduloId = r.clase.modulo;
+    });
+    MIRU._idxPreg = null;
+  };
+  /** Preguntas de la clase más las que se pasaron a Anatomía desde ella. */
+  MIRU.preguntasDeClaseCompleta = function (claseId, uso) {
+    return MIRU.preguntasDeClase(claseId, uso).concat(Object.values(banco).filter(p => p.deClase === claseId && p.claseId !== claseId && (!uso || (p.usos || []).includes(uso))));
+  };
+
   /** Preguntas de un tema (todas o filtradas por uso). */
   MIRU.preguntasDeTema = function (temaId, uso) {
     idxPreg();
@@ -268,6 +287,8 @@
      4. UTILIDADES
      ----------------------------------------------------------------------- */
   const U = MIRU.util = {
+    /** «Clase 6», o la etiqueta propia de las clases sin número («Anatomía»). */
+    nClase: c => !c ? '' : c.numero ? 'Clase ' + c.numero : (c.etiqueta || 'Clase'),
     /** Quita los nombres de los docentes de las etiquetas de los temas
         («Dr. Apellido», «de la Dra. Apellido», «M.C. Nombre Apellido»…). */
     sinNombres(s) {

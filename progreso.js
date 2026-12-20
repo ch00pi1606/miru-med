@@ -441,11 +441,11 @@
       return r;
     },
     pregunta: id => estado.preguntas[id] || null,
-    /** Preguntas cuyo ÚLTIMO intento fue fallido → «Necesitas repasar» */
+    /** Preguntas cuyo ÚLTIMO intento fue fallido → «Para repasar» */
     falladas(moduloId) {
       return Object.entries(estado.preguntas)
         .filter(([id, r]) => r.ultimoAcierto === false && MIRU.pregunta(id))
-        .filter(([, r]) => !moduloId || r.moduloId === moduloId)
+        .filter(([id]) => !moduloId || MIRU.pregunta(id).moduloId === moduloId)
         .map(([id, r]) => Object.assign({ id }, r))
         .sort((a, b) => (b.fallos - a.fallos) || (b.ultima - a.ultima));
     },

@@ -203,14 +203,14 @@
       const mods = MIRU.modulosDe(b.id).map(m => {
         const n = MIRU.temasDe(m.id).filter(x => conResumen(x.tema)).length;
         if (!n) return '';
-        return '<li><a class="fila" href="#/resumenes/' + U.esc(m.id) + '"><span class="fila__ico" data-color="amarillo" aria-hidden="true">' + MIRU.icono('chispa') + '</span>' +
+        return '<li><a class="fila" href="#/resumenes/' + U.esc(m.id) + '"><span class="fila__ico" data-color="amarillo" aria-hidden="true">' + MIRU.icono('bombilla') + '</span>' +
           '<span class="fila__tx"><span class="fila__t">' + U.esc(m.nombre) + '</span><span class="fila__s">' + n + ' tema' + (n === 1 ? '' : 's') + ' en lectura rápida</span></span>' +
           MIRU.icono('chevron', 'fila__chev') + '</a></li>';
       }).join('');
       return mods ? '<section class="grupo"><div class="grupo__cab"><h2 class="grupo__t">' + U.esc(b.nombre) + '</h2></div><ul class="lista">' + mods + '</ul></section>' : '';
     }).join('');
     return '<header class="titulo-grande"><h1>Súper resúmenes</h1><p>Lo esencial de cada tema para leer rápido antes del examen.</p></header>' +
-      (bloques || MIRU.ui.vacio('chispa', 'Aún no hay resúmenes', ''));
+      (bloques || MIRU.ui.vacio('bombilla', 'Aún no hay resúmenes', ''));
   }
 
   function vistaModulo(moduloId) {
@@ -230,7 +230,7 @@
         '</article>';
     }).join('');
     return '<header class="titulo-grande"><h1>' + U.esc(m.nombre) + '</h1><p>Súper resumen · ' + temas.length + ' tema' + (temas.length === 1 ? '' : 's') + '. Toca el título para abrir el tema completo.</p></header>' +
-      (tarjetas || MIRU.ui.vacio('chispa', 'Este módulo aún no tiene resúmenes', ''));
+      (tarjetas || MIRU.ui.vacio('bombilla', 'Este módulo aún no tiene resúmenes', ''));
   }
 
   /* ------------------------------------- vista: una pregunta del banco */
@@ -238,7 +238,7 @@
     const p = MIRU.pregunta(id);
     if (!p) return null;
     const tr = MIRU.temaPorId(p.temaId);
-    return '<header class="titulo-grande"><h1>Pregunta del banco</h1><p>' + (tr ? U.esc(tr.tema.nombre) + ' · ' : '') + 'Respóndela: cuenta en tu progreso y, si la fallas, va a tu mazo de errores.</p></header>' +
+    return '<header class="titulo-grande"><h1>Pregunta del banco</h1><p>' + (tr ? U.esc(tr.tema.nombre) + ' · ' : '') + 'Respóndela: cuenta en tu progreso y, si la fallas, va a «Para repasar».</p></header>' +
       '<div class="tira" style="margin-bottom:14px">' +
       '<button class="btn" data-ir="#/buscar" type="button">← Volver a la búsqueda</button>' +
       (tr ? '<button class="btn" data-ir="' + U.esc(MIRU.rutaTema(tr.tema.id)) + '" type="button">📖 Abrir el tema</button>' : '') + '</div>' +

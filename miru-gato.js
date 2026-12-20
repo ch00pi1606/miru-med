@@ -2,7 +2,9 @@
    miru habla
    El gato del logo vive en la app: saluda, recuerda lo pendiente y celebra.
    · En «Mi semestre»: tarjeta grande con el gato y un globo que va rotando
-     recordatorios reales (preguntas falladas, meta del día, racha, guías…).
+     cosas que valen la pena y no se ven en la pantalla (un caso, una guía,
+     el simulacro oral, subrayar…). La meta y lo pendiente por repasar ya
+     tienen su sitio en la portada: ahí el gato no los repite.
    · En el resto de pantallas: el gato flotante (abajo a la derecha) con un
      contador; al tocarlo dice algo útil para esa pantalla.
    No cambia datos: solo lee el progreso.
@@ -45,26 +47,31 @@
     const s = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
     return s + (nombre() ? ', ' + U.esc(nombre()) : '');
   }
-  function pendientes() {
+  function pendientes(enInicio) {
     const l = [];
-    const fall = P().falladas().length;
-    const dif = MIRU.flashcards ? MIRU.flashcards.mazoErrores().length : 0;
+    const rep = MIRU.flashcards.pendientes();
     const M = MIRU.metas;
-    if (M) {
+    if (M && !enInicio) {
       const h = M.hoy(), r = M.racha();
       const faltP = Math.max(0, (h.m.preguntas || 0) - (h.d.p || 0)), faltF = Math.max(0, (h.m.flashcards || 0) - (h.d.f || 0));
       if (h.cumplido) l.push({ c: 'verde', ico: 'check', t: '¡Meta de hoy cumplida!' + (r > 1 ? ' Llevas ' + r + ' días seguidos.' : ''), href: '#/metas', estado: 'feliz', corto: 'Meta cumplida' });
       else if (faltP || faltF) l.push({ c: 'amarillo', ico: 'reloj', t: 'Para tu meta de hoy te faltan ' + [faltP ? faltP + ' preguntas' : '', faltF ? faltF + ' flashcards' : ''].filter(Boolean).join(' y ') + '.', href: '#/metas', corto: 'Meta: faltan ' + (faltP || faltF) });
       if (r > 1 && !h.cumplido) l.push({ c: 'durazno', ico: 'chispa', t: 'Tienes una racha de ' + r + ' días. ¡No la rompas hoy!', href: '#/metas', corto: 'Racha ' + r + ' días' });
     }
-    if (fall) l.push({ c: 'rosa', ico: 'repetir', t: 'Tienes ' + fall + ' pregunta' + (fall === 1 ? '' : 's') + ' que fallaste. ¿Las repasamos?', href: '#/repaso', corto: fall + ' por repasar' });
-    if (dif) l.push({ c: 'lila', ico: 'tarjetas', t: dif + ' flashcard' + (dif === 1 ? '' : 's') + ' te cuestan. Dales una vuelta.', href: '#/flashcards/dificiles/todas', corto: dif + ' flashcards difíciles' });
+    if (rep.total && !enInicio) l.push({ c: 'rosa', ico: 'repetir', t: 'Tienes ' + rep.texto + '. ¿Las repasamos?', href: '#/repaso', corto: rep.total + ' para repasar' });
+    if (enInicio && MIRU.clinicos) {
+      const cc = MIRU.clinicos.total();
+      if (cc.n > cc.hechos) l.push({ c: 'lila', ico: 'portapapeles', t: cc.hechos ? 'Llevas ' + cc.hechos + ' de ' + cc.n + ' casos clínicos. ¿Vemos otro paciente?' : 'Tienes ' + cc.n + ' casos clínicos esperándote. ¿Vemos un paciente?', href: '#/casos', corto: 'Un caso clínico' });
+    }
     if (MIRU.guias) {
       const g = MIRU.guias.lista().find(x => !MIRU.guias.hecha(x.id));
       if (g) l.push({ c: 'azul', ico: 'pasos', t: 'Aún no repasas la guía de ' + U.esc(g.titulo.toLowerCase()) + '. Son ' + g.n + ' pasos con imágenes.', href: '#/guias/' + g.id, corto: 'Guía: ' + U.esc(g.titulo) });
     }
     const notas = (P().notasCurso().valores) || {};
     if (!Object.keys(notas).length) l.push({ c: 'verde', ico: 'grafico', t: 'Pon tus notas en «Mis notas» y te digo cuánto te falta para aprobar.', href: '#/notas', corto: 'Anota tus notas' });
+    if (enInicio && MIRU.lectura && !Object.values(P().todo().temas || {}).some(t => (t.subrayados || []).length)) l.push({ c: 'amarillo', ico: 'lapiz', t: '¿Sabías que puedes subrayar? En cualquier tema, toca «Leer y subrayar».', href: '#/subrayados', corto: 'Subrayar' });
+    const oral = enInicio && MIRU.datos.modulos.find(m => m.oral);
+    if (oral && !P().orales().length) l.push({ c: 'durazno', ico: 'microfono', t: 'Practica en voz alta: el simulacro oral te da un tema al azar y 3 minutos.', href: '#/oral/' + oral.id, corto: 'Simulacro oral' });
     if (!l.length) l.push({ c: 'verde', ico: 'chispa', t: 'Todo al día. Hoy podrías hacer un simulacro corto.', href: '#/simulacros', estado: 'feliz', corto: 'Todo al día' });
     return l;
   }
@@ -72,7 +79,7 @@
   /* ---------- tarjeta de «Mi semestre» ---------- */
   let giro = null;
   function tarjeta(raiz) {
-    const l = pendientes();
+    const l = pendientes(true);
     let k = 0;
     const el = document.createElement('section');
     el.className = 'mg';
@@ -101,6 +108,7 @@
 
   /* ---------- el gato flotante ---------- */
   const DICHOS = [
+    [/^#\/lectura/, 'Selecciona un texto y toca «Subrayar». Luego lo tienes todo en «Mis subrayados».'],
     [/^#\/guias\/./, 'Desliza la imagen con el dedo para pasar al siguiente paso.'],
     [/^#\/guias/, 'Empieza por el lavado de manos: es lo primero que te toman en el ECOE.'],
     [/^#\/ecoe/, 'Lee la estación en voz alta como si el evaluador estuviera al frente.'],
@@ -147,6 +155,7 @@
     const f = document.querySelector('.mgf');
     const ocultar = enInicio || document.body.classList.contains('modo-examen') || document.body.classList.contains('sin-perfil') || /^#\/simulacro\//.test(ruta);
     f.hidden = ocultar;
+    f.classList.toggle('mgf--raiz', document.body.classList.contains('raiz'));
     document.body.classList.toggle('con-gato', !ocultar);
     if (!ocultar) { f.querySelector('.mgf__globo').hidden = true; f._nueva(); f._contar(); }
   }
