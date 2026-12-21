@@ -5,7 +5,7 @@
    · Íconos e imágenes: primero la copia guardada.
    La herramienta de construcción reemplaza VERSION en cada publicación.
    ========================================================================= */
-const VERSION = 'miru-2026.12.20-02';
+const VERSION = 'miru-2026.12.20-04';
 const BASICOS = [
   './', './index.html', './manifest.webmanifest',
   'miru.css', 'colores.css', 'cortos.css', 'conocimiento.css', 'orden.css',
@@ -16,7 +16,7 @@ const BASICOS = [
   'ui.js', 'preguntas.js', 'pasitos.js',
   'evaluacion.js', 'flashcards.js', 'estudio.js', 'notas.js', 'guias.js', 'miru-gato.js', 'cortos.js', 'metas.js', 'esquemas.js',
   'casos.js', 'clinicos.js', 'lectura.js', 'oral.js', 'laminas.js',
-  'vistas.js', 'conocimiento.js', 'sugerencias.js', 'admin.js', 'ecoe.js', 'proteccion.js', 'app.js',
+  'vistas.js', 'conocimiento.js', 'tablas.js', 'sugerencias.js', 'admin.js', 'ecoe.js', 'proteccion.js', 'app.js',
   'paquete.js',
   'miru-180.png', 'miru-192.png', 'miru-512.png'
 ];

@@ -56,6 +56,22 @@
 @media (min-width: 901px) { .lista > .fila--bts { padding-right: 92px; } }
 /* La animación de entrada no mueve la página de lado */
 .principal { overflow-x: clip; }
+/* Celulares antiguos que no entienden «clip»: la pantalla aparece sin correrse de lado */
+@supports not (overflow: clip) { .lienzo.entra-adelante, .lienzo.entra-atras { animation-name: aparece; } }
 a.metas__tarjeta:hover { text-decoration: none; }
 .con__av { margin: 14px 0 0; font-size: .875rem; line-height: 1.5; color: var(--tinta-suave); } .con__av b { font-weight: 600; color: var(--tinta); }
 .con__av + .btn { margin-top: 14px; }
+/* Tablas en el celular: menos margen y, si aun así no entran, una ficha por fila */
+@media (max-width: 600px) {
+  table.t { font-size: .86rem; }
+  table.t th, table.t td { padding: 8px 8px; -webkit-hyphens: auto; hyphens: auto; }
+  table.t th { font-size: .68rem; letter-spacing: .01em; }
+  .lec .tablaWrap { font-size: .92rem; }
+  table.t--fichas, .t--fichas tbody, .t--fichas tr, .t--fichas td { display: block; width: 100%; }
+  .t--fichas thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .t--fichas tr { padding: 10px 13px; border-bottom: 1px solid var(--linea); }
+  .t--fichas tr:last-child { border-bottom: 0; }
+  table.t--fichas td { padding: 3px 0; border: 0; overflow-wrap: anywhere; }
+  .t--fichas td:first-child { font-size: .95rem; font-weight: 600; }
+  .t--fichas td[data-c]::before { content: attr(data-c); display: block; margin-top: 3px; font-size: .74rem; font-weight: 400; color: var(--tinta-suave); }
+}
