@@ -244,6 +244,8 @@
       administradora), pide la llave al servidor sin pedir código. */
   A.recuperarLlave = async function (idLlave) {
     if (A.modo !== 'supabase' || !configurado()) return null;
+    const la = await llaveAdmin();
+    if (la && la.id_llave === idLlave) return b64aBuffer(la.llave);
     if (leer(K.cuenta)) {
       try {
         const cuenta = leer(K.cuenta);
@@ -260,14 +262,26 @@
         return null;
       }
     }
-    if (leer(K.admin)) {
-      try {
-        const r = await rpc('admin', 'admin_llave', { p_curso: CURSO });
-        return r.ok && r.id_llave === idLlave ? b64aBuffer(r.llave) : null;
-      } catch (e) { if (e.codigo === SIN_SESION || e.estado === 403) escribir(K.admin, null); return null; }
-    }
     return null;
   };
+
+  /** Llave de la administradora, o null. Siempre la confirma el servidor (con
+      la verificación en dos pasos): no basta con lo guardado en el navegador. */
+  async function llaveAdmin() {
+    if (!leer(K.admin)) return null;
+    try { const r = await rpc('admin', 'admin_llave', { p_curso: CURSO }); return r && r.ok ? r : null; }
+    catch (e) { if (e.codigo === SIN_SESION || e.estado === 403) escribir(K.admin, null); return null; }
+  }
+  /* La cuenta de alumno de este navegador venció, pero hay una sesión de
+     administradora confirmada: miru sigue abierto y no se sincroniza. */
+  let soloAdmin = false;
+  async function sigueComoAdmin() {
+    if (!(await llaveAdmin())) return false;
+    soloAdmin = true;
+    clearTimeout(tSync); clearInterval(tLatido); clearInterval(tVence);
+    A.estado = 'admin'; avisar();
+    return true;
+  }
 
   function olvidarCuenta() { escribir(K.cuenta, null); escribir(K.sesion, null); }
 
@@ -417,6 +431,7 @@
       return false;
     }
     const c = leer(K.cuenta) || cuenta;
+    soloAdmin = false;
     escribir(K.reloj, Date.now());   // el servidor confirmó: el reloj vuelve a contar desde aquí
     Object.assign(c, { nombre: r.alumno.nombre, ultimoOk: Date.now(), hoyServidor: r.hoy || c.hoyServidor || null, cursos: r.cursos.map(x => ({ curso: x.curso, hasta: x.hasta, plan: x.plan, id_llave: x.id_llave })) });
     escribir(K.cuenta, c);
@@ -473,7 +488,7 @@
 
   let bloqueado = false;
   async function bloquearVencido(sinRed) {
-    if (bloqueado) return;
+    if (bloqueado || await sigueComoAdmin()) return;
     bloqueado = true;
     clearTimeout(tSync); clearInterval(tLatido); clearInterval(tVence);
     try { await A.sincronizar(false); } catch (e) {}
@@ -523,6 +538,7 @@
       vincularPerfil();
       A.estado = 'pendiente';
       const cuenta = leer(K.cuenta);
+      if (vencioLocal() && await sigueComoAdmin()) return { remoto: true };
       if (vencioLocal()) {
         // Según este dispositivo ya venció: se comprueba con el servidor (quizá renovó)
         const ok = await comprobar();
@@ -568,7 +584,7 @@
 
   /* ===================================================== sincronización */
   A.alCambiar = function () {
-    if (A.modo !== 'supabase' || !leer(K.cuenta)) return;
+    if (A.modo !== 'supabase' || !leer(K.cuenta) || soloAdmin) return;
     A.estado = 'pendiente'; avisar();
     clearTimeout(tSync);
     tSync = setTimeout(() => A.sincronizar(false), Math.max(1, +CFG.esperaSincronizacion || 3) * 1000);
