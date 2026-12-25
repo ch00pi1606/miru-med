@@ -105,6 +105,23 @@
 
   /* Accesores ------------------------------------------------------------ */
   MIRU.bloque = id => datos.bloques.find(b => b.id === id);
+  /* Ciclos: cada bloque dice a cuál pertenece (sin dato, Cirugía I). El alumno
+     elige uno y la app muestra solo sus bloques; el avance se guarda igual. */
+  MIRU.CICLOS = [
+    { id: 'c6', numero: 6, nombre: 'Semiología' },
+    { id: 'c7', numero: 7, nombre: 'Medicina I' },
+    { id: 'c8', numero: 8, nombre: 'Medicina II' },
+    { id: 'c9', numero: 9, nombre: 'Cirugía I' }
+  ];
+  const CICLO_BASE = 'c9';
+  MIRU.cicloDeBloque = id => (MIRU.bloque(id) || {}).ciclo || CICLO_BASE;
+  MIRU.ciclos = () => MIRU.CICLOS.filter(c => datos.bloques.some(b => (b.ciclo || CICLO_BASE) === c.id));
+  MIRU.ciclo = function () {
+    const v = MIRU.progreso && MIRU.progreso.perfil('ciclo');
+    return MIRU.ciclos().find(c => c.id === v) || MIRU.CICLOS.find(c => c.id === CICLO_BASE);
+  };
+  MIRU.enCirugia = () => MIRU.ciclo().id === CICLO_BASE;
+  MIRU.bloquesCiclo = () => { const id = MIRU.ciclo().id; return datos.bloques.filter(b => (b.ciclo || CICLO_BASE) === id); };
   MIRU.modulo = id => datos.modulos.find(m => m.id === id);
   MIRU.clase = id => datos.clases.find(c => c.id === id);
   MIRU.modulosDe = b => datos.modulos.filter(m => m.bloque === b);
@@ -147,6 +164,7 @@
     }
     banco[p.id] = p;
     aplicarAjuste(p);
+    (heredan[p.id] || []).forEach(q => heredarFuentes(q, p));
     MIRU._idxPreg = null;
     return true;
   };
@@ -161,9 +179,52 @@
     p.alternativas = p.alternativas.map(x => a[x.id] ? Object.assign({}, x, { texto: a[x.id] }) : x);
     // Si cambia una alternativa incorrecta, su «por qué no» puede cambiar también
     if (a._porQueNo) p.porQueNo = Object.assign({}, p.porQueNo, a._porQueNo);
+    // Quinta alternativa de los casos que solo traían cuatro
+    if (a._quinta && !p.alternativas.some(x => x.id === 'e')) p.alternativas = p.alternativas.concat({ id: 'e', texto: a._quinta });
+    if (a._examen) p.examen = true;
   }
   MIRU.ajustarAlternativas = function (obj) {
     Object.keys(obj || {}).forEach(id => { ajustes[id] = Object.assign({}, ajustes[id], obj[id]); if (banco[id]) aplicarAjuste(banco[id]); });
+  };
+  /* FORMATO DE EXAMEN (Especialidades): caso clínico, una pregunta y cinco
+     alternativas. Solo lo marcado «examen» entra en el Simulacro de
+     Especialidades; lo demás sigue en Practicar.
+     marcarExamen({ id: 1 | ['quinta alternativa', 'por qué no'] }) */
+  MIRU.marcarExamen = function (obj) {
+    const aj = {};
+    Object.keys(obj).forEach(id => {
+      const v = obj[id];
+      aj[id] = Array.isArray(v) ? { _examen: true, _quinta: v[0], _porQueNo: { e: v[1] } } : { _examen: true };
+    });
+    MIRU.ajustarAlternativas(aj);
+  };
+  /* Un caso nuevo puede apoyarse en una pregunta que ya tiene fuente
+     comprobada: hereda sus fuentes y referencias, se cargue antes o después. */
+  const heredan = {};
+  function heredarFuentes(q, base) { q.fuentes = base.fuentes || {}; q.referencias = base.referencias || []; }
+  /** Casos en formato de examen, en forma compacta:
+      { id, base, s: subtema, e: enunciado, a: [correcta, …4 más], n: [por qué no de las 4], x: explicación } */
+  MIRU.casosExamen = function (temaId, lista) {
+    lista.forEach(c => {
+      const ids = ['a', 'b', 'c', 'd', 'e'];
+      const k = (parseInt((c.id.match(/\d+$/) || ['0'])[0], 10) * 3) % 5; // letra de la correcta, repartida
+      const orden = [1, 2, 3, 4]; orden.splice(k, 0, 0);
+      const porQueNo = {};
+      orden.forEach((i, j) => { if (i) porQueNo[ids[j]] = c.n[i - 1]; });
+      MIRU.preguntasNuevas(temaId, [{
+        id: c.id, marcado: 'plano', examen: true, mezclable: true, subtema: c.s, concepto: c.s,
+        enunciado: c.e, alternativas: orden.map((i, j) => ({ id: ids[j], texto: c.a[i] })), correcta: ids[k],
+        explicacion: c.x, porQueNo, procedencia: 'Caso creado para miru con el formato del examen, a partir de una pregunta con fuente del mismo tema'
+      }]);
+      if (c.base) {
+        (heredan[c.base] = heredan[c.base] || []).push(banco[c.id]);
+        if (banco[c.base]) heredarFuentes(banco[c.id], banco[c.base]);
+      }
+    });
+  };
+  MIRU.heredarDe = function (id, baseId) {
+    (heredan[baseId] = heredan[baseId] || []).push(banco[id]);
+    if (banco[baseId]) heredarFuentes(banco[id], banco[baseId]);
   };
   MIRU.pregunta = id => banco[id] || null;
 

@@ -1392,3 +1392,7 @@ mark.sub--foco { background: color-mix(in srgb, var(--amarillo-fuerte) 60%, tran
 .guia__nav .btn { flex: 1; max-width: 14rem; }
 .guia__fuentes { margin-top: 14px; }
 @media print { .guia__nav, .guia__pts, .guia__barra .btn { display: none !important; } .guia__paso { break-inside: avoid; box-shadow: none; } }
+
+/* Selector de ciclo (Semiología, Medicina y Cirugía) */
+.ciclos { margin: 0 0 18px; }
+.ciclos .chip small { font-size: .75rem; font-weight: 400; opacity: .8; }

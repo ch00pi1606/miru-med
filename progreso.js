@@ -579,7 +579,7 @@
       return Math.round(ms.map(m => MIRU.pct.modulo(m.id).pct).reduce((a, b) => a + b, 0) / ms.length);
     },
     curso() {
-      const bs = MIRU.datos.bloques.filter(b => MIRU.modulosDe(b.id).length);
+      const bs = MIRU.bloquesCiclo().filter(b => MIRU.modulosDe(b.id).length);
       if (!bs.length) return 0;
       return Math.round(bs.map(b => MIRU.pct.bloque(b.id)).reduce((a, b) => a + b, 0) / bs.length);
     }

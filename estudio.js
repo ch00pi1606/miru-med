@@ -199,7 +199,7 @@
   function listaMd(a) { return '<ul>' + a.map(x => '<li>' + U.md(x) + '</li>').join('') + '</ul>'; }
 
   function vistaIndice() {
-    const bloques = MIRU.datos.bloques.map(b => {
+    const bloques = MIRU.bloquesCiclo().map(b => {
       const mods = MIRU.modulosDe(b.id).map(m => {
         const n = MIRU.temasDe(m.id).filter(x => conResumen(x.tema)).length;
         if (!n) return '';

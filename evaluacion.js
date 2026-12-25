@@ -25,7 +25,7 @@
   const TIPOS = {
     especialidades: {
       titulo: 'Simulacro de Especialidades',
-      subtitulo: 'Oncología, Anestesiología, Traumatología y Cirugía pediátrica',
+      subtitulo: 'Como el examen: 40 casos clínicos con cinco alternativas, 10 por especialidad',
       modulos: () => MIRU.modulosDe('especialidades').map(m => m.id),
       porModulo: 10, minutos: 40
     },
@@ -37,7 +37,7 @@
     },
     rotacion: {
       titulo: 'Repaso de la rotación',
-      subtitulo: '10 preguntas de una sola especialidad',
+      subtitulo: '10 casos clínicos de una sola especialidad, como en el examen',
       modulos: m => [m],
       porModulo: 10, minutos: 10
     },
@@ -48,17 +48,28 @@
       subtitulo: '50 preguntas de las clases de la semana, como el test de los viernes',
       modulos: m => [m],
       porModulo: 50, minutos: 25, minimo: 50
+    },
+    // Examen de una unidad de Semiología o Medicina: 40 preguntas repartidas
+    // entre sus módulos, a un minuto por pregunta.
+    unidad: {
+      titulo: 'Examen de la unidad',
+      subtitulo: 'Como el examen: casos clínicos con cinco alternativas de toda la unidad',
+      modulos: b => MIRU.modulosDe(b).map(m => m.id),
+      total: 40, minutos: 40, minimo: 20
     }
   };
 
   const E = MIRU.evaluacion = { REGLAS, TIPOS };
 
   /* ------------------------------------------------------------ ayudas */
-  const conModulo = t => t === 'rotacion' || t === 'semanal';
+  const conModulo = t => t === 'rotacion' || t === 'semanal' || t === 'unidad';
   const tipoDe = (tipo, mod) => conModulo(tipo) ? tipo + ':' + mod : tipo;
   const cfgDe = tipo => TIPOS[tipo.split(':')[0]];
   const modulosDe = clave => { const [t, m] = clave.split(':'); return TIPOS[t].modulos(m); };
   const nombreMod = id => { const m = MIRU.modulo(id); return m ? m.nombre : id; };
+  const esEsp = id => (MIRU.modulo(id) || {}).bloque === 'especialidades';
+  const enCir = modId => MIRU.cicloDeBloque((MIRU.modulo(modId) || {}).bloque) === 'c9';
+  const porSemana = (tipo, modId) => tipo === 'generalidades' || (tipo === 'unidad' && (MIRU.bloque(modId) || {}).ciclo === 'c6');
   const colorMod = id => { const m = MIRU.modulo(id); return m ? m.color : 'lila'; };
   const historial = clave => MIRU.progreso.simulacros(clave);
 
@@ -69,6 +80,8 @@
   /** Preguntas de una clase para un simulacro. El examen y el repaso de una
       semana incluyen también las de anatomía que nacieron en esa clase. */
   function bolsa(claseId, clave) {
+    // En Especialidades solo entran los casos con el formato del examen.
+    if (esEsp((MIRU.clase(claseId) || {}).modulo)) return MIRU.preguntasDeClase(claseId, 'simulacro').filter(p => p.examen);
     const deSemana = clave && conModulo(clave.split(':')[0]) && (MIRU.modulo(clave.split(':')[1]) || {}).bloque === 'generalidades';
     return deSemana ? MIRU.preguntasDeClaseCompleta(claseId, 'simulacro') : MIRU.preguntasDeClase(claseId, 'simulacro');
   }
@@ -82,6 +95,10 @@
   E.tamanoBanco = function (clave) {
     return modulosDe(clave).reduce((s, m) => s + unidades(m, clave).reduce((n, u) => n + u.pool.length, 0), 0);
   };
+
+  /** Preguntas y minutos reales: un examen de unidad con el banco aún corto sale más pequeño. */
+  const totalDe = clave => clave.split(':')[0] === 'unidad' ? Math.min(cfgDe(clave).total, E.tamanoBanco(clave)) : cfgDe(clave).total;
+  const minutosDe = clave => clave.split(':')[0] === 'unidad' ? totalDe(clave) : cfgDe(clave).minutos;
 
   /* -------------------------------------------------- dominio y refuerzo */
   E.estadisticasClase = function (clave, modId, ventana) {
@@ -159,11 +176,15 @@
       const fijos = mods.filter(m => (MIRU.modulo(m) || {}).transversal), resto = mods.filter(m => fijos.indexOf(m) < 0);
       let asign = 0;
       fijos.forEach(m => { const ex = E.extrasPorClase(clave, m); porMod[m] = MIRU.clasesDe(m).reduce((s, c) => s + minimoDe(c.id) + (ex[c.id] || 0), 0); asign += porMod[m]; });
-      const total = cfg.total - asign;
+      const total = totalDe(clave) - asign;
       const nClases = resto.map(m => unidades(m, clave).length);
       const sum = nClases.reduce((a, b) => a + b, 0) || 1;
       resto.forEach((m, k) => { porMod[m] = Math.floor(total * nClases[k] / sum); asign += porMod[m]; });
-      let k = 0; while (asign < cfg.total && resto.length) { porMod[resto[k % resto.length]]++; asign++; k++; }
+      let k = 0; while (asign < totalDe(clave) && resto.length) { porMod[resto[k % resto.length]]++; asign++; k++; }
+      // Si a un módulo le faltan preguntas, las ponen los que tienen de sobra.
+      const hay = {}; resto.forEach(m => { hay[m] = unidades(m, clave).reduce((n, u) => n + u.pool.length, 0); });
+      let falta = 0; resto.forEach(m => { if (porMod[m] > hay[m]) { falta += porMod[m] - hay[m]; porMod[m] = hay[m]; } });
+      while (falta > 0) { const m = resto.filter(x => porMod[x] < hay[x]).sort((a, b) => (hay[b] - porMod[b]) - (hay[a] - porMod[a]))[0]; if (!m) break; porMod[m]++; falta--; }
     }
     mods.forEach(m => {
       const slots = reparto(clave, m, porMod[m]);
@@ -183,7 +204,7 @@
     // pero el orden se sortea entero: las preguntas salen mezcladas.
     const ahora = Date.now();
     return {
-      id: U.id('sim'), clave, inicio: ahora, limite: ahora + cfg.minutos * 60000,
+      id: U.id('sim'), clave, inicio: ahora, limite: ahora + minutosDe(clave) * 60000,
       preguntas: U.mezclar(preguntas), resp: {}, marcadas: {}, actual: 0
     };
   };
@@ -198,7 +219,7 @@
     const mods = modulosDe(clave);
     const hist = historial(clave);
     const ses = MIRU.progreso.sesion();
-    const nTotal = cfg.porModulo ? mods.reduce((s, m) => s + Math.min(cfg.porModulo, unidades(m, clave).reduce((n, u) => n + u.pool.length, 0)), 0) : cfg.total;
+    const nTotal = cfg.porModulo ? mods.reduce((s, m) => s + Math.min(cfg.porModulo, unidades(m, clave).reduce((n, u) => n + u.pool.length, 0)), 0) : totalDe(clave);
     const refuerzo = E.refuerzoActivo(clave);
     const faltan = Math.max(0, REGLAS.INTENTOS_PARA_REFUERZO - hist.length);
     const titulo = tituloClave(clave);
@@ -211,7 +232,7 @@
       const nb = unidades(m, clave).reduce((n, u) => n + u.pool.length, 0);
       return '<article class="columna" data-color="' + colorMod(m) + '">' +
         '<header class="columna-cabeza"><h3>' + U.esc(nombreMod(m)) + '</h3>' +
-        '<p>' + (cfg.porModulo ? cfg.porModulo + ' preguntas en el simulacro' : nb + ' preguntas en el banco') + '</p></header>' +
+        '<p>' + (cfg.porModulo ? cfg.porModulo + ' preguntas en el simulacro' : nb + (nb === 1 ? ' pregunta' : ' preguntas') + ' en el banco') + '</p></header>' +
         '<ul class="temas">' + us.map(c => {
           const n = bolsa(c.id, clave).length;
           const e = est[c.id];
@@ -222,7 +243,7 @@
             '<span class="tema-medida"><span class="barra-d ' + cl + '"><span style="width:' + p + '%"></span></span><small>' + txt + '</small>' +
             (ex[c.id] ? '<span class="refuerzo" title="Recibirá ' + ex[c.id] + ' pregunta(s) extra">+' + ex[c.id] + '</span>' : '') + '</span></li>';
         }).join('') + '</ul>' +
-        '<footer class="columna-pie">Banco: ' + nb + ' preguntas</footer></article>';
+        '<footer class="columna-pie">Banco: ' + nb + (esEsp(m) ? ' casos' : nb === 1 ? ' pregunta' : ' preguntas') + '</footer></article>';
     }).join('');
 
     const acciones = !disponible
@@ -238,8 +259,8 @@
     cont.innerHTML =
       '<header class="portada">' +
         '<div class="portada-titulo"><h1>' + U.esc(titulo) + '</h1>' +
-        '<p class="subtitulo">' + U.esc(tipo === 'rotacion' ? cfg.subtitulo : cfg.subtitulo) + '</p></div>' +
-        '<div class="nota-adhesiva nota-lila"><strong>' + nTotal + ' preguntas</strong><br>' + cfg.minutos + ' minutos<br>' +
+        '<p class="subtitulo">' + U.esc(tipo === 'rotacion' && !esEsp(modId) ? (enCir(modId) ? '10 preguntas de las clases de una sola semana' : '10 preguntas de un solo módulo') : cfg.subtitulo) + '</p></div>' +
+        '<div class="nota-adhesiva nota-lila"><strong>' + nTotal + ' preguntas</strong><br>' + minutosDe(clave) + ' minutos<br>' +
         'Nota sobre ' + REGLAS.NOTA_MAXIMA + '<br>Apruebas con ' + REGLAS.NOTA_APROBATORIA + '</div>' +
       '</header>' +
       '<section class="arranque">' + acciones + '</section>' +
@@ -251,7 +272,7 @@
       '<section class="fila-inferior">' +
         '<article class="tarjeta"><h2>Mi progreso</h2>' + grafico(hist) + listaHistorial(hist) + '</article>' +
         '<aside class="tarjeta recuerda"><h2>Cómo funciona</h2><ul>' +
-          '<li>Un solo reloj de ' + cfg.minutos + ' minutos para todo. Al acabarse, se entrega solo.</li>' +
+          '<li>Un solo reloj de ' + minutosDe(clave) + ' minutos para todo. Al acabarse, se entrega solo.</li>' +
           (tipo === 'semanal' ? '<li>Son 30 segundos por pregunta, como el test de los viernes: si una te traba, márcala y sigue.</li>' : '') +
           '<li>No verás si acertaste hasta entregar, como en el examen.</li>' +
           '<li>Puedes saltar, volver y marcar preguntas para revisarlas.</li>' +
@@ -275,6 +296,7 @@
     const [t, m] = clave.split(':');
     if (t === 'rotacion') return 'Repaso de ' + nombreMod(m);
     if (t === 'semanal') return 'Examen semanal · ' + nombreMod(m);
+    if (t === 'unidad') { const b = MIRU.bloque(m); return b ? (b.examen || TIPOS.unidad.titulo) + ' · ' + b.curso : TIPOS.unidad.titulo; }
     return TIPOS[t].titulo;
   }
   E.tituloClave = tituloClave;
@@ -517,7 +539,7 @@
             '<button class="boton boton-suave" data-acc="volver" type="button">Volver</button>' +
             (MIRU.proteccion && MIRU.proteccion.corresponde() ? '' : '<button class="boton boton-suave" data-acc="imprimir" type="button">Imprimir revisión</button>') +
           '</div></div></header>' +
-      '<section><h2 class="cinta">Por ' + (tipo === 'generalidades' ? 'semana' : mods.length > 1 ? 'especialidad' : 'clase') + '</h2>' +
+      '<section><h2 class="cinta">Por ' + (porSemana(tipo, modId) ? 'semana' : mods.length > 1 ? 'especialidad' : 'clase') + '</h2>' +
         '<div class="planificador planificador--' + Math.min(mods.length, 4) + '">' + columnas + '</div></section>' +
       '<section class="revision"><h2 class="cinta">Revisión pregunta por pregunta</h2>' +
         '<div class="filtros" role="group" aria-label="Filtrar preguntas"><div class="chips">' +
@@ -525,7 +547,7 @@
           '<button class="chip" data-festado="incorrectas" type="button">Incorrectas y sin responder</button>' +
           '<button class="chip" data-festado="correctas" type="button">Correctas</button>' +
           '<button class="chip" data-festado="marcadas" type="button">Marcadas</button></div>' +
-          (mods.length > 1 ? '<div class="chips"><button class="chip" data-fmod="todos" type="button">' + (tipo === 'generalidades' ? 'Todas las semanas' : 'Todas las especialidades') + '</button>' +
+          (mods.length > 1 ? '<div class="chips"><button class="chip" data-fmod="todos" type="button">' + (porSemana(tipo, modId) ? 'Todas las semanas' : 'Todas las especialidades') + '</button>' +
             mods.map(m => '<button class="chip" data-fmod="' + m + '" data-color="' + colorMod(m) + '" type="button">' + U.esc(nombreMod(m)) + '</button>').join('') + '</div>' : '') +
         '</div><p class="ayuda conteo"><span id="conteo"></span> <button class="enlace" data-acc="abrir" type="button">Abrir todas</button></p>' +
         '<div id="lista-revision"></div></section>';

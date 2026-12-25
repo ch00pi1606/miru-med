@@ -20,7 +20,7 @@
 
     let h = '<div class="navgrupo">' + item('#/', 'calendario', 'Mi semestre', MIRU.pct.curso() + '%', ruta === '#/' || ruta === '') +
       item('#/cursos', 'libro', 'Cursos', null, ruta.indexOf('#/cursos') === 0) + '</div>';
-    d.bloques.forEach(b => {
+    MIRU.bloquesCiclo().forEach(b => {
       const mods = MIRU.modulosDe(b.id);
       if (!mods.length) return;
       h += '<div class="navgrupo"><button class="navgrupo__t" data-ir="#/bloque/' + b.id + '" type="button">' + U.esc(b.nombre) + '</button>';
@@ -47,23 +47,24 @@
     const ecoeEsp = ruta.indexOf('#/ecoe/especialidades') === 0 || (ruta.indexOf('#/ecoe/') === 0 && estEsp(ruta.split('/')[2]));
     const hayEcoeEsp = !!(MIRU.estacionesEcoe && MIRU.estacionesEcoe().some(e => e.bloque === 'esp'));
     const en = (...r) => r.some(x => ruta.indexOf(x) === 0);
-    const oral = MIRU.datos.modulos.find(m => m.oral);
+    const cir = MIRU.enCirugia();   // ECOE, casos, guías, cortos y notas son de Cirugía I
+    const oral = cir && MIRU.datos.modulos.find(m => m.oral);
     h += '<div class="navgrupo"><div class="navgrupo__t">Para estudiar</div>' +
       item('#/repaso', 'repetir', 'Para repasar', null, en('#/repaso', '#/reintentar', '#/flashcards/dificiles', '#/flashcards/guardados'), MIRU.flashcards.pendientes().total || null) +
-      item('#/cortos', 'play', 'Cortos', null, en('#/cortos')) +
+      (cir ? item('#/cortos', 'play', 'Cortos', null, en('#/cortos')) : '') +
       item('#/resumenes', 'bombilla', 'Súper resúmenes', null, en('#/resumenes')) +
-      (MIRU.guias && MIRU.guias.lista().length ? item('#/guias', 'pasos', 'Guías de procedimientos', null, en('#/guias')) : '') +
+      (cir && MIRU.guias && MIRU.guias.lista().length ? item('#/guias', 'pasos', 'Guías de procedimientos', null, en('#/guias')) : '') +
       item('#/subrayados', 'lapiz', 'Mis subrayados', null, en('#/subrayados')) +
       item('#/buscar', 'lupa', 'Buscar', null, en('#/buscar')) +
       '</div><div class="navgrupo"><div class="navgrupo__t">Evaluar</div>' +
       item('#/simulacros', 'reloj', 'Simulacros y exámenes', P().sesion() ? '●' : null, en('#/simulacro', '#/resultado')) +
-      (MIRU.clinicos.total().n ? item('#/casos', 'portapapeles', 'Casos clínicos', null, /^#\/casos\/?$/.test(ruta)) : '') +
-      item('#/ecoe', 'estetoscopio', 'ECOE Generalidades', null, en('#/ecoe') && !ecoeEsp) +
-      (hayEcoeEsp ? item('#/ecoe/especialidades', 'cruz', 'ECOE Especialidades', null, ecoeEsp) : '') +
+      (cir && MIRU.clinicos.total().n ? item('#/casos', 'portapapeles', 'Casos clínicos', null, /^#\/casos\/?$/.test(ruta)) : '') +
+      (cir ? item('#/ecoe', 'estetoscopio', 'ECOE Generalidades', null, en('#/ecoe') && !ecoeEsp) : '') +
+      (cir && hayEcoeEsp ? item('#/ecoe/especialidades', 'cruz', 'ECOE Especialidades', null, ecoeEsp) : '') +
       (oral ? item('#/oral/' + oral.id, 'microfono', 'Simulacro oral', null, en('#/oral')) : '') +
       '</div><div class="navgrupo"><div class="navgrupo__t">Tú</div>' +
       item('#/perfil', 'persona', 'Mi perfil', null, en('#/perfil', '#/conocimiento', '#/estadisticas')) +
-      item('#/notas', 'diana', 'Mis notas', null, en('#/notas')) +
+      (cir ? item('#/notas', 'diana', 'Mis notas', null, en('#/notas')) : '') +
       item('#/metas', 'bandera', 'Metas', null, en('#/metas')) +
       item('#/ajustes', 'herramienta', 'Ajustes', null, en('#/ajustes')) +
       item('#/sugerir', 'burbuja', 'Sugerir una mejora', null, en('#/sugerir')) +
@@ -181,7 +182,7 @@
       case 'flashcards': return vistaFlashcards(p[1], p[2], migas);
       case 'simulacros': migas.push({ t: 'Evaluar' }); return pintar(V.simulacros(), migas, ruta);
       case 'simulacro': {
-        migas.push({ t: 'Evaluar', h: '#/simulacros' }, { t: MIRU.evaluacion.tituloClave((p[1] === 'rotacion' || p[1] === 'semanal') ? p[1] + ':' + p[2] : p[1]) });
+        migas.push({ t: 'Evaluar', h: '#/simulacros' }, { t: MIRU.evaluacion.tituloClave((p[1] === 'rotacion' || p[1] === 'semanal' || p[1] === 'unidad') ? p[1] + ':' + p[2] : p[1]) });
         pintar('<div id="zonaSim"></div>', migas, ruta);
         return MIRU.evaluacion.inicio(document.getElementById('zonaSim'), p[1], p[2]);
       }
@@ -555,6 +556,10 @@
       const v = (location.hash || '').replace(/^#\//, '').split('/')[0];
       if (['pasito', 'repasar-parte', 'practica', 'practica-tema', 'reintentar', 'flashcards', 'oral', 'simulacro-en-curso'].indexOf(v) > -1) return;
       try { enrutar(); } catch (e) {}
+    });
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-ciclo]');
+      if (b && b.dataset.ciclo !== MIRU.ciclo().id) { P().ponerPerfil('ciclo', b.dataset.ciclo); enrutar(); }
     });
     global.addEventListener('hashchange', () => {
       if (rutaPintada) posiciones[rutaPintada] = global.scrollY;

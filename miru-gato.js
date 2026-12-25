@@ -61,16 +61,16 @@
     if (rep.total && !enInicio) l.push({ c: 'rosa', ico: 'repetir', t: 'Tienes ' + rep.texto + '. ¿Las repasamos?', href: '#/repaso', corto: rep.total + ' para repasar' });
     if (enInicio && MIRU.clinicos) {
       const cc = MIRU.clinicos.total();
-      if (cc.n > cc.hechos) l.push({ c: 'lila', ico: 'portapapeles', t: cc.hechos ? 'Llevas ' + cc.hechos + ' de ' + cc.n + ' casos clínicos. ¿Vemos otro paciente?' : 'Tienes ' + cc.n + ' casos clínicos esperándote. ¿Vemos un paciente?', href: '#/casos', corto: 'Un caso clínico' });
+      if (MIRU.enCirugia() && cc.n > cc.hechos) l.push({ c: 'lila', ico: 'portapapeles', t: cc.hechos ? 'Llevas ' + cc.hechos + ' de ' + cc.n + ' casos clínicos. ¿Vemos otro paciente?' : 'Tienes ' + cc.n + ' casos clínicos esperándote. ¿Vemos un paciente?', href: '#/casos', corto: 'Un caso clínico' });
     }
-    if (MIRU.guias) {
+    if (MIRU.guias && MIRU.enCirugia()) {
       const g = MIRU.guias.lista().find(x => !MIRU.guias.hecha(x.id));
       if (g) l.push({ c: 'azul', ico: 'pasos', t: 'Aún no repasas la guía de ' + U.esc(g.titulo.toLowerCase()) + '. Son ' + g.n + ' pasos con imágenes.', href: '#/guias/' + g.id, corto: 'Guía: ' + U.esc(g.titulo) });
     }
     const notas = (P().notasCurso().valores) || {};
-    if (!Object.keys(notas).length) l.push({ c: 'verde', ico: 'grafico', t: 'Pon tus notas en «Mis notas» y te digo cuánto te falta para aprobar.', href: '#/notas', corto: 'Anota tus notas' });
+    if (MIRU.enCirugia() && !Object.keys(notas).length) l.push({ c: 'verde', ico: 'grafico', t: 'Pon tus notas en «Mis notas» y te digo cuánto te falta para aprobar.', href: '#/notas', corto: 'Anota tus notas' });
     if (enInicio && MIRU.lectura && !Object.values(P().todo().temas || {}).some(t => (t.subrayados || []).length)) l.push({ c: 'amarillo', ico: 'lapiz', t: '¿Sabías que puedes subrayar? En cualquier tema, toca «Leer y subrayar».', href: '#/subrayados', corto: 'Subrayar' });
-    const oral = enInicio && MIRU.datos.modulos.find(m => m.oral);
+    const oral = enInicio && MIRU.enCirugia() && MIRU.datos.modulos.find(m => m.oral);
     if (oral && !P().orales().length) l.push({ c: 'durazno', ico: 'microfono', t: 'Practica en voz alta: el simulacro oral te da un tema al azar y 3 minutos.', href: '#/oral/' + oral.id, corto: 'Simulacro oral' });
     if (!l.length) l.push({ c: 'verde', ico: 'chispa', t: 'Todo al día. Hoy podrías hacer un simulacro corto.', href: '#/simulacros', estado: 'feliz', corto: 'Todo al día' });
     return l;

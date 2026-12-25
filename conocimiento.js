@@ -60,7 +60,7 @@
     d.porFuente = porFuente;
     d.lista = lista.filter(c => c.n);
     // Una barra por bloque: Generalidades y Especialidades
-    d.bloques = MIRU.datos.bloques.map(b => Object.assign(resumir(lista.filter(c => c.modulo.bloque === b.id)), { b }));
+    d.bloques = MIRU.bloquesCiclo().map(b => Object.assign(resumir(lista.filter(c => c.modulo.bloque === b.id)), { b }));
     return d;
   };
   function resumir(todas) {
@@ -87,7 +87,7 @@
 
   /** Simulacros de un bloque: cuántos y su nota promedio sobre 20. */
   function notasDe(bloque) {
-    const l = P().simulacros().filter(x => { const [t, m] = String(x.tipo).split(':'); return m ? (MIRU.modulo(m) || {}).bloque === bloque : t === bloque; });
+    const l = P().simulacros().filter(x => { const [t, m] = String(x.tipo).split(':'); return t === 'unidad' ? m === bloque : m ? (MIRU.modulo(m) || {}).bloque === bloque : t === bloque; });
     return { n: l.length, prom: l.length ? Math.round(l.reduce((a, x) => a + x.nota, 0) / l.length * 10) / 10 : null };
   }
   /** Lo demás que el alumno avanzó: se menciona, no entra en la barra. */
@@ -165,7 +165,7 @@
     const niveles = ['mal', 'medio', 'bien', 'sin'];
     return '<header class="titulo-grande"><h1>Clase por clase</h1><p>Las barras salen de tus simulacros. Cada pregunta cuenta con tu último simulacro.</p></header>' +
       (hay ? '<div class="con-bl" role="group" aria-label="Bloque">' + con.bloques.map(x => '<button type="button" data-con-b="' + x.b.id + '" aria-pressed="' + (x.b.id === K.bloque) + '">' + U.esc(x.b.nombre) + '</button>').join('') + '</div>' +
-        (d.n ? '' : '<section class="tj con"><p class="con__vacio">Todavía no haces un simulacro de este bloque.</p><a class="btn btn--sm" href="#/simulacro/' + K.bloque + '">Hacer un simulacro</a></section>') +
+        (d.n ? '' : '<section class="tj con"><p class="con__vacio">Todavía no haces un simulacro de este bloque.</p><a class="btn btn--sm" href="#/simulacro/' + (MIRU.enCirugia() ? '' : 'unidad/') + K.bloque + '">Hacer un simulacro</a></section>') +
         niveles.filter(k => d.cuenta[k]).map(k => '<section class="grupo"><div class="grupo__cab"><h2 class="grupo__t con-t--' + k + '">' + NOMBRE[k] + '</h2></div><ul class="lista con-ld">' +
           d.lista.filter(c => c.nivel === k).map(c => detalle(c, c.id === claseId)).join('') + '</ul></section>').join('') +
         (d.resto.length ? '<section class="grupo"><div class="grupo__cab"><h2 class="grupo__t">Aún sin simulacro</h2></div><ul class="lista con-ld">' + d.resto.map(c => detalle(c, c.id === claseId)).join('') + '</ul></section>' : '') +
