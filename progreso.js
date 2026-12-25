@@ -535,7 +535,9 @@
     migrarLaminas(tema, t);
     const idsLam = (tema.laminas || []).map(l => 'lam-' + l.id)
       .concat((tema.secciones || []).map((s, i) => (s.tipo === 'pregunta' || s.tipo === 'caso') ? null : 'sec-' + tema.id + '-' + i).filter(Boolean));
-    const vistas = t ? idsLam.filter(id => t.seccionesVistas.includes(id)).length : 0;
+    // Lo leído menos las partes que fallaste en los pasitos (avance.js)
+    const av = MIRU.avance && idsLam.length ? MIRU.avance.estado(tema) : null;
+    const vistas = av ? av.cuentan : t ? idsLam.filter(id => t.seccionesVistas.includes(id)).length : 0;
     const preg = MIRU.preguntasDeTema(tema.id).filter(p => !(p.usos || []).includes('caso'));
     const acertadas = preg.filter(p => { const r = estado.preguntas[p.id]; return r && r.ultimoAcierto; }).length;
     const fcs = tema.flashcards || [];
@@ -549,6 +551,8 @@
     return {
       pct: peso ? Math.round(p / peso * 100) : 0,
       laminas: [vistas, idsLam.length],
+      leidas: av ? av.leidas : vistas,
+      repasar: av ? av.repasar.length : 0,
       preguntas: [acertadas, preg.length],
       flashcards: [dom, fcs.length],
       pasito

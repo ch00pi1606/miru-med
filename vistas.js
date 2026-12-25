@@ -122,7 +122,7 @@
       const r = MIRU.temaPorId(uv.ruta.split('/')[4]);
       if (r) {
         const pt = MIRU.pct.tema(r.clase, r.tema);
-        const lam = pt.laminas && pt.laminas[1] ? ' · ' + pt.laminas[0] + ' de ' + pt.laminas[1] + ' secciones' : '';
+        const lam = pt.laminas && pt.laminas[1] ? ' · ' + pt.leidas + ' de ' + pt.laminas[1] + ' secciones' : '';
         seguir = '<a class="seguir" href="' + U.esc(uv.ruta) + '" data-color="' + U.esc(r.modulo.color) + '">' +
           '<span class="seguir__tx"><span class="seguir__k">Continuar</span><span class="seguir__t">' + U.esc(r.tema.nombre) + '</span>' +
           '<span class="seguir__s">' + U.esc(r.modulo.nombre) + (r.clase.numero ? ' · clase ' + r.clase.numero : '') + lam + '</span>' + U.barra(pt.pct, true) + '</span>' +
@@ -299,7 +299,7 @@
       '<h1>' + U.esc(t.nombre) + '</h1>' +
       (t.subtitulo ? '<p class="nota">' + U.md(t.subtitulo) + '</p>' : '') +
       '<div class="tira">' + U.etiquetaPrioridad(t.prioridad) + (t.tiempo ? '<span class="eti eti--neu">⏱ ' + U.esc(t.tiempo) + '</span>' : '') +
-      huellaTema(t) + '</div></div>' +
+      huellaTema(t) + (pt.repasar ? '<a class="eti av-eti" href="#/lectura/' + U.esc(t.id) + '">' + (pt.repasar === 1 ? '1 parte por repasar' : pt.repasar + ' partes por repasar') + '</a>' : '') + '</div></div>' +
       U.anillo(pt.pct, 60) + '</header>' +
       (MIRU.clinicos ? MIRU.clinicos.pestanas(t.id, 'leccion') : '') +
       relacionados(t) +
@@ -326,7 +326,7 @@
       (inv.preguntas > 5 ? '<button class="btn" data-ir="#/practica-tema/' + t.id + '" type="button">📝 Todas las preguntas (' + inv.preguntas + ')</button>' : '') +
       (MIRU.estudio.conResumen(t) ? '<button class="btn" data-ir="#/resumenes/' + m.id + '/' + t.id + '" type="button">Súper resumen</button>' : '') +
       (MIRU.guias ? MIRU.guias.enlazadas('tema', t.id).map(g => '<button class="btn" data-ir="#/guias/' + g.id + '" type="button">Guía: ' + U.esc(g.titulo) + '</button>').join('') : '') + '</div>' +
-      '<p class="nota">Pasitos superados en este tema: ' + P().pasitos(t.id).filter(x => x.aprobado).length + ' · Secciones leídas: ' + pt.laminas[0] + '/' + pt.laminas[1] + '</p></div>' +
+      '<p class="nota">Pasitos superados en este tema: ' + P().pasitos(t.id).filter(x => x.aprobado).length + ' · Secciones leídas: ' + pt.leidas + '/' + pt.laminas[1] + (pt.repasar ? ' · <a href="#/lectura/' + U.esc(t.id) + '">Por repasar: ' + pt.repasar + '</a>' : '') + '</p></div>' +
       '<div class="tj"><h3>📚 Fuentes consultadas</h3><div data-fuentes-tema></div>' +
       '<p class="nota">' + MIRU.fuentes.avisoPDF + (t.revision ? ' · <strong>Última revisión: ' + U.esc(t.revision) + '</strong>' : '') + '</p></div>';
 

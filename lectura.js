@@ -173,7 +173,7 @@
       return !!(r && piezas(r.tema).some(x => x.id));
     },
 
-    montar(raiz, temaId) {
+    montar(raiz, temaId, parte) {
       const r = temaLimpio(temaId);
       const t = r.tema, m = r.modulo, c = r.clase;
       P().marcarTemaVisto(t.id);
@@ -183,8 +183,19 @@
       let pendiente = null;     // tramos de la selección actual
       let aQuitar = null;       // clave del subrayado tocado
 
-      const contenido = piezas(t).map(x => {
-        if (x.visto) return '<span data-visto="' + U.esc(t.id + '|' + x.visto) + '"></span>';
+      // Comentarios de lo fallado en los pasitos: al inicio de la parte, tras su título
+      const pzs = piezas(t);
+      MIRU.avance.estado(t).repasar.forEach(rp => {
+        const fin = pzs.findIndex(x => x.visto === rp.id);
+        if (fin < 0) return;
+        let ini = fin;
+        while (ini > 0 && !pzs[ini - 1].visto && !pzs[ini - 1].h2 && !pzs[ini - 1].h3 && pzs[ini - 1].id !== 'ancla') ini--;
+        pzs.splice(ini, 0, { com: MIRU.avance.comentario(t, rp) });
+      });
+
+      const contenido = pzs.map(x => {
+        if (x.visto) return '';
+        if (x.com) return x.com;
         if (x.h2) return '<h2 class="lec__h2">' + U.esc(x.h2) + '</h2>';
         if (x.h3) return '<h3 class="lec__h3">' + U.md(x.h3) + '</h3>';
         if (x.fig) return '<div class="lec__fig">' + x.fig + '</div>';
@@ -197,7 +208,8 @@
         '<div class="cab-pag__t"><p class="cab-pag__sup">' + (m ? '<a href="#/modulo/' + U.esc(m.id) + '">' + U.esc(m.nombre) + '</a>' : '') +
         (c ? ' · ' + U.esc(U.nClase(c)) : '') + '</p><h1>' + U.esc(t.nombre) + '</h1></div></header>' +
         (MIRU.clinicos ? MIRU.clinicos.pestanas(t.id, 'lectura') : '') +
-        '<div class="lec__barra"><p class="lec__ayuda">Selecciona un texto para subrayarlo; toca lo subrayado para quitarlo.</p>' +
+        '<div class="lec__avance"></div>' +
+        '<div class="lec__barra"><p class="lec__ayuda">Selecciona un texto para subrayarlo; toca lo subrayado para quitarlo. Tu avance llega hasta el subrayado que esté más abajo.</p>' +
         '<button class="btn btn--sm lec__ver" type="button" aria-pressed="false"></button></div>' +
         '<div class="lec__resumen" hidden></div>' +
         '<article class="lec">' + contenido +
@@ -208,16 +220,6 @@
         '<button class="lec__pluma" type="button" hidden></button>';
 
       const art = raiz.querySelector('.lec');
-      // Lo leído aquí cuenta igual que en la lección
-      if ('IntersectionObserver' in global) {
-        const io = new IntersectionObserver(ents => ents.forEach(en => {
-          if (!doc.body.contains(raiz)) { io.disconnect(); return; }
-          if (!en.isIntersecting) return;
-          const [tid, anc] = en.target.dataset.visto.split('|');
-          P().marcarSeccion(tid, anc); io.unobserve(en.target);
-        }), { rootMargin: '0px 0px -30% 0px' });
-        art.querySelectorAll('[data-visto]').forEach(el => io.observe(el));
-      }
       // El botón flotante vive en <body>: el lienzo se anima con transform y
       // eso descoloca cualquier position: fixed que quede dentro.
       doc.querySelectorAll('body > .lec__pluma').forEach(x => x.remove());
@@ -231,9 +233,15 @@
       const bloques = {};
       art.querySelectorAll('.lec__b').forEach(el => { bloques[el.dataset.b] = { el, html: el.innerHTML }; });
 
+      const av = raiz.querySelector('.lec__avance');
+      const irAParte = (id, suave) => { const c = art.querySelector('.lec__com[data-parte="' + id + '"]') || art.querySelector('.lec__b[data-b="' + MIRU.avance.bloqueDe(t, id) + '"]'); if (c) { c.scrollIntoView({ block: 'center', behavior: suave ? 'smooth' : 'auto' }); if (c.hasAttribute('tabindex')) c.focus({ preventScroll: true }); } };
+      av.addEventListener('click', e => { const b = e.target.closest('[data-ir-parte]'); if (b) { if (soloSub) { soloSub = false; mostrarVista(); } irAParte(b.getAttribute('data-ir-parte'), true); } });
       const guardados = () => P().subrayados(t.id).slice();
 
       function dibujar() {
+        const cerrado = av.querySelector('.av__d:not([open])');
+        av.innerHTML = MIRU.avance.cabecera(t);
+        if (cerrado && av.querySelector('.av__d')) av.querySelector('.av__d').open = false;
         const porBloque = {};
         guardados().forEach(s => { (porBloque[s.b] = porBloque[s.b] || []).push(s); });
         Object.keys(bloques).forEach(id => {
@@ -384,6 +392,7 @@
       }, { passive: true });
 
       mostrarVista();
+      if (parte) setTimeout(() => irAParte(parte), 90);
     }
   };
 })(window);

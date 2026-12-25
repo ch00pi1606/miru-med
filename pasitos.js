@@ -38,6 +38,8 @@
       }
       const res = [];
       let i = 0;
+      const tema = cfg.temaId && MIRU.avance ? (MIRU.temaPorId(cfg.temaId) || {}).tema : null;
+      const antes = tema ? MIRU.avance.estado(tema) : null;
 
       function huellas() {
         return '<ol class="huellas" aria-label="Avance del pasito">' + preguntas.map((p, k) => {
@@ -81,16 +83,17 @@
           '<div class="pas-res ' + (aprobado ? 'pas-res--ok' : 'pas-res--mal') + '">' +
           '<div class="nota-adhesiva ' + (aprobado ? 'nota-verde' : 'nota-rosa') + ' pas-res__nota">' +
           '<p class="pas-res__num">' + ac + '<span> / ' + total + '</span></p>' +
-          '<p>' + (aprobado ? 'Pasito aprobado' : 'Casi: vuelve a intentarlo') + '</p></div>' +
+          '<p>' + (cfg.parte ? (fall.length ? 'Casi: vuelve a leerla' : 'Parte repasada') : aprobado ? 'Pasito aprobado' : 'Casi: vuelve a intentarlo') + '</p></div>' +
           '<div>' + huellas() +
-          '<p>' + (aprobado
+          '<p>' + (cfg.parte ? (fall.length ? 'Lee otra vez esa parte y responde de nuevo lo que falta.' : 'Respondiste bien lo que habías fallado aquí.') : aprobado
             ? 'El tema queda marcado como aprobado en tu semestre.'
             : 'Necesitas ' + Math.ceil(APRUEBA * total) + ' de ' + total + '. Repasa lo que fallaste y pide otro pasito: saldrán otras preguntas.') + '</p>' +
           '<div class="tira">' +
-          (cfg.temaId ? '<button class="btn btn--pri" data-acc="otro" type="button">👣 Otro pasito</button>' : '') +
+          (cfg.temaId && !cfg.parte ? '<button class="btn btn--pri" data-acc="otro" type="button">👣 Otro pasito</button>' : '') +
           (fall.length ? '<button class="btn" data-acc="errores" type="button">Reintentar mis ' + fall.length + ' errores</button>' : '') +
-          (cfg.alSalir ? '<button class="btn" data-acc="salir" type="button">Volver al tema</button>' : '') +
+          (cfg.alSalir ? '<button class="btn" data-acc="salir" type="button">' + (cfg.textoSalir || 'Volver al tema') + '</button>' : '') +
           '</div></div></div>' +
+          (tema && !cfg.noGuardar ? MIRU.avance.trasPasito(tema, antes) : '') +
           (fall.length ? '<h2 class="cinta">Lo que fallaste</h2>' + fall.map(x => tarjetaFallo(x.p, x.r.resp)).join('') : '');
 
         cont.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', () => {

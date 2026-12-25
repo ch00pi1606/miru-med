@@ -166,7 +166,8 @@
         return;
       }
       case 'pasito': return vistaPasito(p[1], migas);
-      case 'lectura': return vistaLectura(p[1], migas);
+      case 'lectura': return vistaLectura(p[1], migas, p[2]);
+      case 'repasar-parte': return vistaRepasarParte(p[1], p[2], migas);
       case 'casos':
         if (!p[1]) { migas.push({ t: 'Evaluar', h: '#/simulacros' }, { t: 'Casos clínicos' }); return pintar(MIRU.clinicos.portada(), migas, ruta); }
         return vistaCasos(p[1], null, migas);
@@ -292,12 +293,27 @@
   }
 
   /* Lectura de corrido del tema, con subrayado (#/lectura/tema) */
-  function vistaLectura(temaId, migas) {
+  function vistaLectura(temaId, migas, parte) {
     const r = MIRU.temaPorId(temaId);
     if (!r || !MIRU.lectura || !MIRU.lectura.hay(temaId)) return pintar(V.noEncontrado(), migas);
     migas.push({ t: r.modulo.nombre, h: '#/modulo/' + r.modulo.id }, { t: r.tema.nombre, h: MIRU.rutaTema(temaId) }, { t: 'Leer y subrayar' });
     pintar('<div id="zonaLectura"></div>', migas);
-    MIRU.lectura.montar(document.getElementById('zonaLectura'), temaId);
+    MIRU.lectura.montar(document.getElementById('zonaLectura'), temaId, parte);
+  }
+
+  /* Responder otra vez lo que se falló en una parte del tema (#/repasar-parte/tema/parte) */
+  function vistaRepasarParte(temaId, parte, migas) {
+    const r = MIRU.temaPorId(temaId);
+    if (!r) return pintar(V.noEncontrado(), migas);
+    const volver = '#/lectura/' + temaId + (parte === 'otras' ? '' : '/' + parte);
+    const preguntas = MIRU.avance.falladas(r.tema, parte);
+    if (!preguntas.length) { global.location.replace(volver); return; }
+    migas.push({ t: r.modulo.nombre, h: '#/modulo/' + r.modulo.id }, { t: r.tema.nombre, h: '#/lectura/' + temaId }, { t: 'Repasar' });
+    pintar(cabeceraPractica('Lo que fallaste', U.esc(MIRU.avance.tituloParte(r.tema, parte) || r.tema.nombre), r.modulo.color), migas);
+    MIRU.pasitos.montar(document.getElementById('zonaPreg'), {
+      tipo: 'reintento', parte: true, temaId, preguntas: U.mezclar(preguntas), textoSalir: 'Volver a la lectura',
+      alSalir: () => { location.hash = volver; }, alTerminar: () => pintarNav(location.hash)
+    });
   }
 
   /* Casos clínicos del tema: lista (#/casos/tema) o un caso (#/caso/tema/id) */
@@ -537,7 +553,7 @@
 
     P().alReemplazar(() => {
       const v = (location.hash || '').replace(/^#\//, '').split('/')[0];
-      if (['pasito', 'practica', 'practica-tema', 'reintentar', 'flashcards', 'oral', 'simulacro-en-curso'].indexOf(v) > -1) return;
+      if (['pasito', 'repasar-parte', 'practica', 'practica-tema', 'reintentar', 'flashcards', 'oral', 'simulacro-en-curso'].indexOf(v) > -1) return;
       try { enrutar(); } catch (e) {}
     });
     global.addEventListener('hashchange', () => {

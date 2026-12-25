@@ -1,0 +1,23 @@
+/* Avance de lectura y comentarios de lo fallado en los pasitos */
+.av { margin: 0 0 16px; }
+.av__f { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 6px; font-size: .95rem; }
+.av__f > strong { white-space: nowrap; }
+.av__b { display: flex; height: 7px; border-radius: 99px; overflow: hidden; background: var(--relleno); }
+.av__b i { display: block; transition: width .35s var(--curva); }
+.av__ok { background: var(--verde-fuerte); }
+.av__rep { background: repeating-linear-gradient(135deg, var(--rosa-fuerte) 0 4px, var(--rosa) 4px 8px); }
+.av__n { margin: 7px 0 0; font-size: .875rem; color: var(--tinta-suave); }
+.av__d { margin-top: 12px; padding: 4px 14px; border-radius: 14px; background: var(--rosa-fondo); }
+.av__d summary { padding: 9px 0; font-weight: 600; font-size: .95rem; color: var(--rosa-texto); cursor: pointer; }
+.av__d ul { list-style: none; margin: 0; padding: 0 0 6px; }
+.av__d li { margin: 0; border-top: 1px solid var(--rosa); }
+.av__ir { display: block; width: 100%; padding: 10px 0; border: 0; background: none; font: inherit; font-size: .95rem; text-align: left; text-decoration: none; color: var(--tinta); cursor: pointer; }
+.av__ir span { display: block; font-weight: 500; }
+.av__ir small { display: block; margin-top: 2px; font-size: .84rem; color: var(--tinta-suave); }
+.av__ir:hover span { text-decoration: underline; }
+.av--fin { padding: 16px 18px; border-radius: 16px; background: var(--hoja); box-shadow: var(--sombra); }
+.av--fin p { margin: 0 0 8px; } .av--fin ul { margin: 0 0 10px; padding-left: 1.2em; } .av--fin .av__n { margin: 0; }
+.av-eti { background: var(--rosa-fondo); color: var(--rosa-texto); text-decoration: none; }
+.lec__com { margin: 4px 0 16px; padding: 13px 16px 14px; max-width: 68ch; border-radius: 14px; background: var(--rosa-fondo); font-size: .95rem; line-height: 1.5; -webkit-user-select: none; user-select: none; }
+.lec__com:focus { outline: 2px solid var(--rosa-fuerte); outline-offset: 2px; }
+.lec .lec__com p { margin: 0 0 10px; } .lec .lec__com .lec__com-t { margin: 0 0 3px; font-weight: 600; color: var(--rosa-texto); }
