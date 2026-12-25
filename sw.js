@@ -5,7 +5,7 @@
    · Íconos e imágenes: primero la copia guardada.
    La herramienta de construcción reemplaza VERSION en cada publicación.
    ========================================================================= */
-const VERSION = 'miru-2026.12.20-04';
+const VERSION = 'miru-2026.12.24-01';
 const BASICOS = [
   './', './index.html', './manifest.webmanifest',
   'miru.css', 'colores.css', 'cortos.css', 'conocimiento.css', 'orden.css',
